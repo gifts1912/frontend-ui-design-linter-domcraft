@@ -1,3 +1,51 @@
+// ../../packages/kit-web/dist/editor-frame.js
+var EDITOR_OPEN_MESSAGE = "yunfan-open";
+function editorOpener() {
+  if (typeof window === "undefined" || window.parent === window)
+    return void 0;
+  const outer = window.location?.ancestorOrigins?.[0];
+  if (!outer?.startsWith("vscode-webview://"))
+    return void 0;
+  return (url) => window.parent.postMessage({ type: EDITOR_OPEN_MESSAGE, url }, outer);
+}
+var EDITOR_COPY_MESSAGE = "yunfan-copy";
+var EDITOR_COPIED_MESSAGE = "yunfan-copied";
+async function copyText(text) {
+  const outer = typeof window === "undefined" || window.parent === window ? void 0 : window.location?.ancestorOrigins?.[0];
+  if (!outer?.startsWith("vscode-webview://"))
+    return navigator.clipboard.writeText(text);
+  return new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const finish = (ok) => {
+      window.clearTimeout(timer);
+      window.removeEventListener("message", receive);
+      if (ok)
+        resolve();
+      else
+        reject(new Error("The editor did not copy the text"));
+    };
+    const receive = (event) => {
+      if (event.source === window.parent && event.data?.type === EDITOR_COPIED_MESSAGE && event.data.id === id)
+        finish(event.data.ok === true);
+    };
+    const timer = window.setTimeout(() => finish(false), 3e3);
+    window.addEventListener("message", receive);
+    window.parent.postMessage({ type: EDITOR_COPY_MESSAGE, id, text }, outer);
+  });
+}
+function followColorScheme(signal) {
+  const scheme = typeof window === "undefined" ? void 0 : window.matchMedia?.("(prefers-color-scheme: dark)");
+  if (!scheme)
+    return;
+  const apply = () => {
+    document.documentElement.classList.toggle("dark", scheme.matches);
+    document.documentElement.classList.toggle("light", !scheme.matches);
+  };
+  apply();
+  scheme.addEventListener?.("change", apply);
+  signal?.addEventListener("abort", () => scheme.removeEventListener?.("change", apply), { once: true });
+}
+
 // ../../packages/kit-web/dist/new-version.js
 var SEEN = "yunfan.newVersion.seen";
 function createNewVersionView(options) {
@@ -25,7 +73,7 @@ function createNewVersionView(options) {
       copy.type = "button";
       copy.textContent = t("newVersionCopy");
       copy.addEventListener("click", () => {
-        void navigator.clipboard?.writeText(next.command).then(() => {
+        void copyText(next.command).then(() => {
           copy.textContent = t("newVersionCopied");
         }, () => {
         });
@@ -1085,7 +1133,16 @@ function createPhoneSignIn({ t, applyI18n, locale }, api, onSignedIn, magicLinkM
 var SESSION = /^https:\/\/(?:test\.)?checkout\.dodopayments\.com\/session\/cks_[A-Za-z0-9_-]+$/;
 var RESIZE = "[dodo-iframe-resize]";
 var SILENT_MS = 15e3;
-var canEmbedCardForm = (url) => SESSION.test(url);
+var SLOW_MS = 6e4;
+function pageCanHoldForm() {
+  const above = Array.from(window.location.ancestorOrigins ?? []);
+  const own = window.location.protocol;
+  if (!/^https?:$/.test(own) && !(/^(?:about|blob|data):$/.test(own) && above.length > 0))
+    return false;
+  return above.every((origin) => /^https?:\/\//.test(origin));
+}
+var canHoldCardForm = pageCanHoldForm;
+var canEmbedCardForm = (url) => SESSION.test(url) && pageCanHoldForm();
 function mountCardForm(slot, url, title, onEvent) {
   const address = new URL(url);
   const origin = address.origin;
@@ -1098,10 +1155,12 @@ function mountCardForm(slot, url, title, onEvent) {
   frame.allow = "payment *";
   frame.setAttribute("sandbox", "allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
   let heard = false;
-  const silent = window.setTimeout(() => {
+  let alive = false;
+  const giveUp = () => {
     if (!heard)
       onEvent({ type: "unavailable" });
-  }, SILENT_MS);
+  };
+  let silent = window.setTimeout(giveUp, SILENT_MS);
   const ping = () => frame.contentWindow?.postMessage({ kind: RESIZE, type: "parent-ping" }, origin);
   const onMessage = (event) => {
     if (event.origin !== origin || event.source !== frame.contentWindow)
@@ -1110,6 +1169,12 @@ function mountCardForm(slot, url, title, onEvent) {
     if (!data || typeof data !== "object")
       return;
     if (data.kind === RESIZE) {
+      if (!alive) {
+        alive = true;
+        window.clearTimeout(silent);
+        silent = window.setTimeout(giveUp, SLOW_MS);
+        onEvent({ type: "loading" });
+      }
       if (data.type === "child-ready")
         frame.contentWindow?.postMessage({ kind: RESIZE, type: "parent-ack" }, origin);
       if (data.type === "size" && Number.isFinite(data.height))
@@ -1166,7 +1231,7 @@ function formatUsd(cents, tag) {
     return new Intl.NumberFormat(tag, { style: "currency", currency: "USD" }).format(cents / 100);
   return formatMoney("$", cents);
 }
-function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCardUrl, startBuy, onSwitchToSignIn) {
+function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCardUrl, startBuy, onSwitchToSignIn, track) {
   const { t, applyI18n, locale } = ui;
   const dateTag = ui.dateTag ?? (() => locale() === "zh" ? "zh-CN" : "en-US");
   const template = document.querySelector("#wechat-pay-template");
@@ -1194,8 +1259,31 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
   let refreshing = false;
   let cardStep = "browser";
   let bankUrl = "";
+  let onParkedExpired;
+  let pressedAt = 0;
+  function countCardOutcome() {
+    if (!pressedAt || parked)
+      return;
+    if (cardStep === "ready")
+      track?.(Date.now() - pressedAt <= 3e3 ? "card_form_ready_fast" : "card_form_ready_slow");
+    else if (cardStep === "browser")
+      track?.("card_form_fallback");
+    else
+      return;
+    pressedAt = 0;
+  }
   let removeForm;
+  let parked = false;
+  const PARKED_STYLE = "height:1px;min-height:0;margin:0;padding:0;border:0;overflow:hidden;opacity:0;pointer-events:none";
+  function unpark() {
+    parked = false;
+    view.classList.replace("wechat-pay-parked", "wechat-pay");
+    view.removeAttribute("style");
+    view.inert = false;
+    view.removeAttribute("aria-hidden");
+  }
   function dropForm() {
+    delete view.dataset.alive;
     removeForm?.();
     removeForm = void 0;
   }
@@ -1211,16 +1299,37 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
     removeForm = mountCardForm(cardForm, url, t("cardPayTitle"), (event) => {
       if (id !== session)
         return;
-      if (event.type === "expired") {
-        close();
-        startBuy?.();
+      if (event.type === "loading") {
+        view.dataset.alive = "true";
+        if (cardStep === "browser" && !parked) {
+          cardStep = "loading";
+          render();
+          scheduleTimers();
+        }
         return;
       }
+      if (event.type === "expired") {
+        const wasParked = parked;
+        close();
+        if (wasParked)
+          onParkedExpired?.();
+        else
+          startBuy?.();
+        return;
+      }
+      if (event.type === "bank" && parked)
+        return;
       if (event.type === "bank") {
         bankUrl = event.url;
         openCardUrl(bankUrl);
       }
       cardStep = event.type === "paid" ? "paid" : event.type === "bank" ? "bank" : event.type === "ready" ? "ready" : "browser";
+      if (parked) {
+        if (cardStep === "browser")
+          cardStep = "loading";
+        return;
+      }
+      countCardOutcome();
       render();
       scheduleTimers();
     });
@@ -1345,6 +1454,10 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
     window.clearTimeout(expiryTimer);
     dropForm();
     view.remove();
+    if (parked)
+      unpark();
+    onParkedExpired = void 0;
+    pressedAt = 0;
     current = void 0;
     refreshing = false;
     if (restoreFocus && trigger?.getClientRects().length)
@@ -1393,20 +1506,65 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
   closeBtn.addEventListener("click", () => close(true));
   return {
     open(slot, button, data) {
+      if (parked && data.mode === "card" && current?.mode === "card" && current.url === data.url && view.parentElement === slot) {
+        const silent = !view.dataset.alive;
+        unpark();
+        onParkedExpired = void 0;
+        trigger = button;
+        current = data;
+        pressedAt = Date.now();
+        if (silent)
+          showCardForm(data.url);
+        countCardOutcome();
+        refreshLanguage();
+        scheduleTimers();
+        closeBtn.focus();
+        return;
+      }
       close();
       session++;
       trigger = button;
       current = data;
       slot.append(view);
-      if (data.mode === "card")
+      if (data.mode === "card") {
+        pressedAt = canEmbedCardForm(data.url) ? Date.now() : 0;
         showCardForm(data.url);
+        if (cardStep === "browser")
+          openCardUrl(data.url);
+      }
       refreshLanguage();
       scheduleTimers();
       (data.mode === "card" && cardStep === "browser" ? cardBtn : closeBtn).focus();
     },
     close,
+    /**
+     * Puts the card form of an order made before the buy button is pressed into `slot`, out of sight, so that it
+     * loads while the person reads (payment providers advise the same for their scripts: load on view, not on
+     * click). `open` with the same address in the same slot then only uncovers it. `onExpired`: the order ended
+     * while waiting. Does nothing while a payment view is open, or for an address that cannot be shown here.
+     */
+    park(slot, data, onExpired) {
+      if (view.isConnected && !parked)
+        return;
+      if (parked && current?.mode === "card" && current.url === data.url && view.parentElement === slot)
+        return;
+      if (!canEmbedCardForm(data.url))
+        return;
+      close();
+      session++;
+      parked = true;
+      onParkedExpired = onExpired;
+      current = data;
+      view.classList.replace("wechat-pay", "wechat-pay-parked");
+      view.style.cssText = PARKED_STYLE;
+      view.inert = true;
+      view.setAttribute("aria-hidden", "true");
+      slot.append(view);
+      showCardForm(data.url);
+      render();
+    },
     refreshLanguage,
-    isOpen: () => view.isConnected
+    isOpen: () => view.isConnected && !parked
   };
 }
 
@@ -1538,7 +1696,7 @@ async function createPro(host, ui, showToast2, options = {}) {
       const targetBtn = lastPayment.slot === "#account-phone-slot" ? signIn : upgradeSignIn;
       openSignIn(targetBtn, lastPayment.slot, lastPayment.message);
     }
-  } : void 0);
+  } : void 0, (event) => host.track?.(event));
   const feedbackUi = host.feedback && createFeedbackController(host.feedback, ui, {
     track: (event) => host.track?.(event),
     toast,
@@ -1644,11 +1802,12 @@ async function createPro(host, ui, showToast2, options = {}) {
       copy.className = "popup-copy-link";
       copy.textContent = t("copyLink");
       copy.addEventListener("click", () => {
-        void navigator.clipboard?.writeText(fallbackUrl).then(() => {
+        void copyText(fallbackUrl).then(() => {
           copy.textContent = t("linkCopied");
           window.setTimeout(() => {
             copy.textContent = t("copyLink");
           }, 1800);
+        }, () => {
         });
       });
       actions2.append(link, copy);
@@ -1859,6 +2018,53 @@ async function createPro(host, ui, showToast2, options = {}) {
       setBusy(false);
     }
   }
+  const PREPARED_MS = 30 * 6e4;
+  let prepared;
+  let preparing;
+  function prepareCardOrder(slot) {
+    if (!wechatPay || !host.orderPro || isApple || !canBuy || !licenseKnown || state.pro || locale() !== "en" || !canHoldCardForm())
+      return;
+    if (preparing || wechatPay.isOpen() || phoneSignIn?.isOpen())
+      return;
+    const pay = wechatPay;
+    const park = () => {
+      const mine = prepared;
+      if (!mine || mine.result.status !== "redirect" || pay.isOpen() || phoneSignIn?.isOpen() || !$(slot).isConnected || $(slot).closest("[hidden]"))
+        return;
+      pay.park($(slot), { mode: "card", url: mine.result.url, amountCents: ui.cardAmountCents }, () => {
+        if (prepared === mine)
+          prepared = void 0;
+      });
+    };
+    if (prepared && Date.now() - prepared.at < PREPARED_MS)
+      return park();
+    prepared = void 0;
+    preparing = host.orderPro({ prepared: true }).then((result) => {
+      if (result.status !== "redirect" || !canEmbedCardForm(result.url))
+        return;
+      prepared = { result, at: Date.now() };
+      park();
+    }).catch(() => {
+    }).finally(() => {
+      preparing = void 0;
+    });
+  }
+  function prepareCardOrderInSight() {
+    if (!dialog.hidden)
+      prepareCardOrder("#upgrade-phone-slot");
+    else if (!panel.hidden)
+      prepareCardOrder("#account-phone-slot");
+  }
+  async function orderOrPrepared() {
+    await preparing;
+    if (prepared && Date.now() - prepared.at < PREPARED_MS) {
+      void host.orderPro().catch(() => {
+      });
+      return prepared.result;
+    }
+    prepared = void 0;
+    return host.orderPro();
+  }
   async function startBuy(button, slot, message, afterVerify = false) {
     if (busy || phoneSignIn?.isVerifying() || !canBuy)
       return;
@@ -1869,7 +2075,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     setBusy(true);
     message.hidden = true;
     try {
-      const result = await host.orderPro();
+      const result = await orderOrPrepared();
       if (result.status === "active") {
         licenseKnown = true;
         const wasPro = state.pro;
@@ -1977,6 +2183,7 @@ async function createPro(host, ui, showToast2, options = {}) {
       const left = panel.getBoundingClientRect().left;
       if (left < 8)
         panel.style.right = `${Math.round(left - 8)}px`;
+      prepareCardOrder("#account-phone-slot");
     }
     if (!open && panel.querySelector(".phone-sign-in"))
       phoneSignIn?.close();
@@ -2110,6 +2317,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     syncShortPaywall();
     checkoutMsg.hidden = true;
     dialog.hidden = false;
+    prepareCardOrder("#upgrade-phone-slot");
     updateModalAccessibility(accessible);
     card.scrollTop = 0;
     if (!verifying)
@@ -2291,6 +2499,8 @@ async function createPro(host, ui, showToast2, options = {}) {
     const wasSignedIn = signedIn();
     const wasPro = state.pro;
     state = next;
+    if (licenseKnown && !state.pro)
+      queueMicrotask(prepareCardOrderInSight);
     newVersionView.show(next.newVersion);
     const pricingKey = next.pricing ? JSON.stringify(next.pricing) : void 0;
     if (next.pricing && pricingKey !== lastPricingKey) {
@@ -3114,29 +3324,6 @@ function defaultProductUrl(source) {
   };
 }
 
-// ../../packages/kit-web/dist/editor-frame.js
-var EDITOR_OPEN_MESSAGE = "yunfan-open";
-function editorOpener() {
-  if (typeof window === "undefined" || window.parent === window)
-    return void 0;
-  const outer = window.location?.ancestorOrigins?.[0];
-  if (!outer?.startsWith("vscode-webview://"))
-    return void 0;
-  return (url) => window.parent.postMessage({ type: EDITOR_OPEN_MESSAGE, url }, outer);
-}
-function followColorScheme(signal) {
-  const scheme = typeof window === "undefined" ? void 0 : window.matchMedia?.("(prefers-color-scheme: dark)");
-  if (!scheme)
-    return;
-  const apply = () => {
-    document.documentElement.classList.toggle("dark", scheme.matches);
-    document.documentElement.classList.toggle("light", !scheme.matches);
-  };
-  apply();
-  scheme.addEventListener?.("change", apply);
-  signal?.addEventListener("abort", () => scheme.removeEventListener?.("change", apply), { once: true });
-}
-
 // ../../packages/kit-web/dist/promo.js
 var LABELS = {
   zh: { sponsored: "\u63A8\u5E7F", cta: "\u4E86\u89E3\u4E00\u4E0B", close: "\u5173\u95ED", more: "\u66F4\u591A", dismissApp: "\u4E0D\u518D\u63A8\u8350\u8FD9\u4E2A\u4EA7\u54C1" },
@@ -3430,12 +3617,14 @@ function createAccountHost(given) {
     else
       window.open(url, "_blank", "noopener,noreferrer");
   }
-  async function orderPro() {
+  async function orderPro(options2) {
     let result;
     try {
-      result = (await request("order-pro", locale())).result;
+      result = (await request("order-pro", { ...locale(), ...options2?.prepared && { prepared: true } })).result;
     } catch (error) {
       if (!(error instanceof AccountRequestError) || error.status !== 501)
+        throw error;
+      if (options2?.prepared)
         throw error;
       await checkout("buy");
       return { status: "redirect", url: "about:blank" };
@@ -5337,7 +5526,7 @@ async function mountPage() {
     $2("#patch-output").textContent = res.patchBlock;
     $2("#patch-meta").textContent = t("patchMeta", { n: res.edits.length, u: res.unfixed.length, w: res.warnings.length });
     try {
-      await navigator.clipboard?.writeText?.(res.patchBlock);
+      await copyText(res.patchBlock);
       showToast(t("copiedPatch"));
     } catch {
       showToast(t("compiledPatch"));
@@ -5458,7 +5647,7 @@ async function mountPage() {
   const onCopyDesign = async () => {
     if (account && !account.pro.allow("design")) return;
     try {
-      await navigator.clipboard.writeText($2("#design-md-preview").textContent ?? "");
+      await copyText($2("#design-md-preview").textContent ?? "");
       showToast(t("copied"));
     } catch {
       showToast(t("copyFailed"));
