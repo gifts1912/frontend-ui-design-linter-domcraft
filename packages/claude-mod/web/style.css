@@ -575,7 +575,9 @@ select:focus-visible,
 
 #account-panel .account-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 4px; padding: 6px 8px; margin: 0; border-top: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-subtle) 50%, transparent); }
 #account-panel .account-actions[hidden] { display: none; }
-.account-menu-item { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 30px; padding: 0 8px; box-sizing: border-box;
+/* A label that needs two lines in a narrow panel (the refund confirmation) gets them: a fixed height cut it off. */
+.account-menu-item { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 8px; box-sizing: border-box;
+  line-height: 1.25; text-align: center;
   border: none; border-radius: 6px; background: transparent; color: var(--ui-muted); font-size: 12px; font-weight: 520;
   user-select: none; -webkit-user-select: none;
   cursor: pointer; transition: background .12s ease, color .12s ease; }

@@ -12165,7 +12165,7 @@ var import_node_path16 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.7",
+  version: "0.3.8",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",

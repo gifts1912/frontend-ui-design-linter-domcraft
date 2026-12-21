@@ -1815,6 +1815,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     }
     target.dataset.state = status;
     target.hidden = false;
+    target.scrollIntoView?.({ block: "nearest" });
   }
   async function checkout(mode, message) {
     if (busy || phoneSignIn?.isVerifying() || (mode === "buy" ? !canBuy : !canSignIn))
@@ -2744,7 +2745,7 @@ var TEMPLATES = {
     "renewalCancelled": "\u5DF2\u53D6\u6D88\u81EA\u52A8\u7EED\u8D39\uFF0C\u4E0D\u4F1A\u518D\u6263\u6B3E",
     "proRefundWindow": "\u6C38\u4E45\u6709\u6548 \xB7 {date} \u524D\u652F\u6301\u65E0\u7406\u7531\u9000\u6B3E",
     "refundOrder": "\u7533\u8BF7 %REFUND_DAYS% \u5929\u65E0\u7406\u7531\u9000\u6B3E",
-    "refundOrderConfirm": "\u518D\u70B9\u4E00\u6B21\u786E\u8BA4\u5168\u989D\u9000\u6B3E\u5E76\u6536\u56DE\u6743\u76CA",
+    "refundOrderConfirm": "\u518D\u70B9\u4E00\u6B21\u786E\u8BA4\u5168\u989D\u9000\u6B3E",
     "refundOrderDone": "\u5DF2\u53D1\u8D77\u5168\u989D\u9000\u6B3E\uFF0C\u6B3E\u9879\u539F\u8DEF\u9000\u56DE\u5FAE\u4FE1",
     "refundOrderProcessing": "\u5DF2\u63D0\u4EA4\u5FAE\u4FE1\u9000\u6B3E\u5904\u7406\uFF0C\u6B3E\u9879\u5C06\u539F\u8DEF\u9000\u56DE",
     "refundOrderExpired": "\u5DF2\u8D85\u8FC7 %REFUND_DAYS% \u5929\u65E0\u7406\u7531\u9000\u6B3E\u671F\u9650\u3002",
@@ -2945,7 +2946,7 @@ var TEMPLATES = {
     "renewalCancelled": "Renewal cancelled: you will not be charged again",
     "proRefundWindow": "Lifetime access \xB7 Refundable until {date}",
     "refundOrder": "Request %REFUND_DAYS%-day refund",
-    "refundOrderConfirm": "Click again to confirm full refund",
+    "refundOrderConfirm": "Confirm full refund",
     "refundOrderDone": "Full refund issued to your original payment method",
     "refundOrderProcessing": "Refund is processing to your original payment method",
     "refundOrderExpired": "The %REFUND_DAYS%-day refund window has expired.",
