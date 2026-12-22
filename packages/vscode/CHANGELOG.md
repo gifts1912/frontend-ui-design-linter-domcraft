@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.10 (2026-12-22)
+
+- The Pro window is shorter: it no longer links to the page of the plugin you already have.
+- New users see one recommendation of NoteHandoff, our free AI notes app, the first time they open the panel. It appears once per computer, and "don't recommend this" turns it off.
+- Recommendations of NoteHandoff share one card design.
+
 ## 0.3.9 (2026-12-22)
 
 - Signing in to Pro now works where the home folder cannot be written, such as inside a sandboxed agent. The sign-in is kept in a temporary folder or in memory instead, and the panel says that you may need to sign in again later.

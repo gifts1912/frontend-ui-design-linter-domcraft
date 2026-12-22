@@ -645,9 +645,24 @@ select:focus-visible,
 .account-perks .product-showcase-link { margin: 10px 0 0; padding: 7px 10px; font-size: 12px; }
 .product-showcase-link[hidden] { display: none; }
 .upgrade-buy { display: flex; flex-wrap: wrap; gap: 10px; }
-.bundle-offer-link { flex: 1 0 100%; text-align: center; font-size: 12px; font-weight: 560; color: var(--ui-primary); text-decoration: none; padding: 4px 6px; border-radius: 6px; transition: background .12s ease; }
-.bundle-offer-link:hover { background: color-mix(in srgb, var(--ui-primary) 9%, transparent); text-decoration: underline; }
-.bundle-offer-link[hidden] { display: none; }
+/* The NoteHandoff card of the paywall (right under the purchase) and of the account panel: one target, its button quieter than the one that buys.
+   The recommendation cards wear the same look, `.yf-promo-note` in promo.css. */
+.bundle-card { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 11px 12px; align-items: center; margin: 14px 0 0; padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--ui-primary) 32%, var(--ui-border)); border-radius: 12px; color: var(--ui-text); text-decoration: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ui-primary) 13%, var(--ui-solid)), color-mix(in srgb, var(--ui-primary) 4%, var(--ui-solid)));
+  transition: border-color .12s ease, box-shadow .12s ease; }
+.bundle-card[hidden] { display: none; }
+.bundle-card:hover { border-color: var(--ui-primary); box-shadow: 0 4px 16px color-mix(in srgb, var(--ui-primary) 18%, transparent); }
+.bundle-card:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.bundle-card-icon { display: block; border-radius: 10px; }
+.bundle-card-text { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.bundle-card-text strong { padding-right: 44px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.bundle-card-text span { font-size: 12.5px; line-height: 1.45; color: var(--ui-muted); }
+.bundle-card-tag { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; line-height: 1.5; color: var(--ui-muted); background: color-mix(in srgb, var(--ui-muted) 14%, transparent); }
+.bundle-card-cta { grid-column: 1 / -1; box-sizing: border-box; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--ui-primary) 45%, transparent); border-radius: 9px; text-align: center;
+  font-size: 13px; font-weight: 650; color: var(--ui-primary); background: var(--ui-solid); transition: background .12s ease; }
+.bundle-card:hover .bundle-card-cta { background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-solid)); }
+.upgrade-card:has(.phone-sign-in, .wechat-pay) .bundle-card { display: none; }
 
 /* The paywall where Pro can be bought (AccountUi.topFeatures): main features first, price and button pinned to the bottom of the card. */
 .upgrade-card--short { max-width: 420px; padding: 20px 20px 16px; }
@@ -661,7 +676,7 @@ select:focus-visible,
 .upgrade-more { margin: 0 0 6px 19px; }
 /* Paying or signing in: only that step, so the code to scan or the form starts at the top of a narrow panel. */
 .upgrade-card--short:has(.phone-sign-in, .wechat-pay) :is(.upgrade-close, .upgrade-head, #trial-expired-message, #trial-status, .upgrade-usage, .upgrade-locked, .upgrade-more,
-  .product-showcase-link, .bundle-offer-link, .upgrade-fallback-wrap, .upgrade-feedback-wrap) { display: none; }
+  .upgrade-fallback-wrap, .upgrade-feedback-wrap) { display: none; }
 .upgrade-card--short:has(.phone-sign-in, .wechat-pay) { padding: 12px; }
 .upgrade-card.upgrade-card--short :is(.phone-sign-in, .wechat-pay) { margin: 0; padding: 8px; border: 0; background: none; }
 .upgrade-card--short .upgrade-buy { position: sticky; bottom: -16px; z-index: 1; flex-direction: column; align-items: stretch; gap: 7px;
@@ -670,12 +685,8 @@ select:focus-visible,
 .upgrade-card--short .upgrade-buy .buy { flex: none; width: 100%; min-height: 42px; }
 .upgrade-card--short .upgrade-buy #upgrade-sign-in { min-height: 0; padding: 3px 6px; border: 0; background: none; box-shadow: none; color: var(--ui-primary); font-size: 12.5px; }
 .upgrade-card--short .upgrade-buy #upgrade-sign-in:hover { text-decoration: underline; }
-.upgrade-card--short .bundle-offer-link { display: block; }
-.upgrade-card--short .bundle-offer-link[hidden] { display: none; }
 .upgrade-price { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .upgrade-assure { margin: 0; text-align: center; text-wrap: balance; font-size: 12px; color: var(--ui-muted); }
-.upgrade-card--short .product-showcase-link { margin: 8px 0 0; padding: 4px; border: 0; background: none; font-size: 12px; }
-.upgrade-card--short .product-showcase-link[hidden] { display: none; }
 
 .upgrade-buy[hidden], .upgrade-features[hidden], .upgrade-close[hidden], .buy[hidden] { display: none; }
 .upgrade-card:has(.phone-sign-in, .wechat-pay) :is(.upgrade-buy, #upgrade-account-actions) { display: none; }
@@ -1101,13 +1112,35 @@ body:has(#yunfan-aha-nudge:not([hidden])) { padding-bottom: 116px; }
 .yf-promo-menu-item:hover, .yf-promo-menu-item:focus-visible { background: rgba(127, 127, 127, 0.18); outline: none; }
 .yf-promo-cta:focus-visible, .yf-promo-more:focus-visible, .yf-promo-close:focus-visible { outline: 2px solid var(--yf-promo-accent, #2563eb); outline-offset: 2px; }
 
+/* NoteHandoff, the same look as `.bundle-card` in account.css: icon, title and line, the tag in the corner, a quiet
+   button across the card. The menu's button sits at its end. */
+.yf-promo.yf-promo-note {
+  --note-accent: var(--yf-promo-accent, var(--ui-primary, #2563eb));
+  --note-solid: var(--ui-solid, Canvas);
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-items: center; padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--note-accent) 32%, var(--ui-border, rgba(127, 127, 127, 0.35))); border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--note-accent) 13%, var(--note-solid)), color-mix(in srgb, var(--note-accent) 4%, var(--note-solid))) var(--note-solid);
+}
+.yf-promo-note .yf-promo-icon { grid-row: 1 / span 2; display: block; border-radius: 10px; }
+.yf-promo-note .yf-promo-body { display: contents; }
+.yf-promo-note .yf-promo-head { grid-column: 2; display: block; padding-right: 88px; }
+.yf-promo-note .yf-promo-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.yf-promo-note .yf-promo-text { grid-column: 2; margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; }
+.yf-promo-note .yf-promo-tag { position: absolute; top: 9px; right: 36px; padding: 1px 6px; border: 0; border-radius: 5px; font-size: 10.5px; line-height: 1.5; opacity: 0.75; background: rgba(127, 127, 127, 0.18); }
+.yf-promo-note .yf-promo-actions { grid-column: 1 / -1; flex-wrap: nowrap; margin-top: 11px; }
+.yf-promo-note .yf-promo-cta { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--note-accent) 45%, transparent); border-radius: 9px;
+  font-size: 13px; font-weight: 650; color: var(--note-accent); background: var(--note-solid); transition: background 0.12s ease; }
+.yf-promo-note .yf-promo-cta:hover { background: color-mix(in srgb, var(--note-accent) 12%, var(--note-solid)); }
+.yf-promo-note .yf-promo-menu { --yf-promo-menu-bg: var(--note-solid); }
+
 /* The "more tools" entries in the account panel (src/more-tools.ts). */
 #account-panel .account-tools { padding: 8px 10px 10px; border-top: 1px solid var(--ui-border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 #account-panel .account-tools p { margin: 0 8px 2px; font-size: 11px; color: var(--ui-muted); }
-#account-panel .account-tools button { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 2px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; }
-#account-panel .account-tools button:hover, #account-panel .account-tools button:focus-visible { background: var(--ui-hover); }
-#account-panel .account-tools strong { font-size: 12.5px; font-weight: 600; }
-#account-panel .account-tools span { font-size: 11.5px; line-height: 1.45; color: var(--ui-muted); }
+#account-panel .account-tools button:not(.bundle-card) { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 2px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; }
+#account-panel .account-tools button:not(.bundle-card):is(:hover, :focus-visible) { background: var(--ui-hover); }
+#account-panel .account-tools button:not(.bundle-card) strong { font-size: 12.5px; font-weight: 600; }
+#account-panel .account-tools button:not(.bundle-card) span { font-size: 11.5px; line-height: 1.45; color: var(--ui-muted); }
+#account-panel .bundle-card { box-sizing: border-box; width: 100%; margin: 4px 0; padding: 12px; font: inherit; text-align: left; cursor: pointer; }
 #account-panel:has(.phone-sign-in, .wechat-pay) > .account-tools { display: none; }
 
 /* A slot that keeps its card in view: put `class="yf-promo-dock"` on the element a page gives to `createPromoMoments`
@@ -1125,3 +1158,12 @@ body:has(#account-panel:not([hidden])) .yf-promo-dock, body:has(#upgrade:not([hi
 @media (max-width: 640px), (max-height: 520px) {
   .yf-promo-dock { max-width: min(340px, calc(100% - 16px)); }
 }
+
+/* The one a new user is meant to see (src/promo-welcome.ts): at the top in the middle, under the page's bar, a little
+   larger and with the accent as its edge. Its top is set by the script. */
+.yf-promo-welcome { position: fixed; z-index: 38; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 24px)); color: var(--ui-text, CanvasText);
+  --yf-promo-bg: var(--ui-solid, Canvas); --yf-promo-accent: var(--ui-primary, #2563eb); }
+.yf-promo-welcome .yf-promo.yf-promo { margin: 0; border-color: var(--yf-promo-accent); box-shadow: 0 10px 36px rgba(0, 0, 0, 0.2); }
+.yf-promo-welcome .yf-promo .yf-promo-title { font-size: 15.5px; }
+.yf-promo-welcome .yf-promo .yf-promo-text { font-size: 13.5px; -webkit-line-clamp: 4; }
+body:has(#account-panel:not([hidden])) .yf-promo-welcome, body:has(#upgrade:not([hidden])) .yf-promo-welcome { visibility: hidden; }
