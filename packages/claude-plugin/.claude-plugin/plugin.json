@@ -1,7 +1,7 @@
 {
   "name": "domcraft",
   "displayName": "AI Slop UI Linter & WCAG Contrast · DomCraft",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "UI design guidelines for Claude: 17 craft rules against AI slop UI (purple gradients, neon glow, off-grid spacing), WCAG contrast targets, readable text and 10 design system styles. Guidelines only; the automated checker is a separate DomCraft app.",
   "author": {
     "name": "Zhiyuan Vision",

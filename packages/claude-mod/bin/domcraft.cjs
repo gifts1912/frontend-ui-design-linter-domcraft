@@ -454,9 +454,9 @@ var require_codegen = __commonJS({
       }
     };
     var Label = class extends Node {
-      constructor(label) {
+      constructor(label2) {
         super();
-        this.label = label;
+        this.label = label2;
         this.names = {};
       }
       render({ _n: _n2 }) {
@@ -464,14 +464,14 @@ var require_codegen = __commonJS({
       }
     };
     var Break = class extends Node {
-      constructor(label) {
+      constructor(label2) {
         super();
-        this.label = label;
+        this.label = label2;
         this.names = {};
       }
       render({ _n: _n2 }) {
-        const label = this.label ? ` ${this.label}` : "";
-        return `break${label};` + _n2;
+        const label2 = this.label ? ` ${this.label}` : "";
+        return `break${label2};` + _n2;
       }
     };
     var Throw = class extends Node {
@@ -883,12 +883,12 @@ var require_codegen = __commonJS({
         return this._endBlockNode(For);
       }
       // `label` statement
-      label(label) {
-        return this._leafNode(new Label(label));
+      label(label2) {
+        return this._leafNode(new Label(label2));
       }
       // `break` statement
-      break(label) {
-        return this._leafNode(new Break(label));
+      break(label2) {
+        return this._leafNode(new Break(label2));
       }
       // `return` statement
       return(value) {
@@ -1100,11 +1100,11 @@ var require_util = __commonJS({
       return false;
     }
     exports2.schemaHasRules = schemaHasRules;
-    function schemaHasRulesButRef(schema, RULES) {
+    function schemaHasRulesButRef(schema, RULES2) {
       if (typeof schema == "boolean")
         return !schema;
       for (const key2 in schema)
-        if (key2 !== "$ref" && RULES.all[key2])
+        if (key2 !== "$ref" && RULES2.all[key2])
           return true;
       return false;
     }
@@ -2498,17 +2498,17 @@ var require_validate = __commonJS({
     }
     function schemaKeywords(it2, types, typeErrors, errsCount) {
       const { gen, schema, data, allErrors, opts, self } = it2;
-      const { RULES } = self;
-      if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES))) {
-        gen.block(() => keywordCode(it2, "$ref", RULES.all.$ref.definition));
+      const { RULES: RULES2 } = self;
+      if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES2))) {
+        gen.block(() => keywordCode(it2, "$ref", RULES2.all.$ref.definition));
         return;
       }
       if (!opts.jtd)
         checkStrictTypes(it2, types);
       gen.block(() => {
-        for (const group of RULES.rules)
+        for (const group of RULES2.rules)
           groupKeywords(group);
-        groupKeywords(RULES.post);
+        groupKeywords(RULES2.post);
       });
       function groupKeywords(group) {
         if (!(0, applicability_1.shouldUseGroup)(schema, group))
@@ -4663,10 +4663,10 @@ var require_core = __commonJS({
       }
       // Remove keyword
       removeKeyword(keyword) {
-        const { RULES } = this;
-        delete RULES.keywords[keyword];
-        delete RULES.all[keyword];
-        for (const group of RULES.rules) {
+        const { RULES: RULES2 } = this;
+        delete RULES2.keywords[keyword];
+        delete RULES2.all[keyword];
+        for (const group of RULES2.rules) {
           const i = group.rules.findIndex((rule) => rule.keyword === keyword);
           if (i >= 0)
             group.rules.splice(i, 1);
@@ -4834,9 +4834,9 @@ var require_core = __commonJS({
     }
     var KEYWORD_NAME = /^[a-z_$][a-z0-9_$:-]*$/i;
     function checkKeyword(keyword, def) {
-      const { RULES } = this;
+      const { RULES: RULES2 } = this;
       (0, util_1.eachItem)(keyword, (kwd) => {
-        if (RULES.keywords[kwd])
+        if (RULES2.keywords[kwd])
           throw new Error(`Keyword ${kwd} is already defined`);
         if (!KEYWORD_NAME.test(kwd))
           throw new Error(`Keyword ${kwd} has invalid name`);
@@ -4852,13 +4852,13 @@ var require_core = __commonJS({
       const post = definition === null || definition === void 0 ? void 0 : definition.post;
       if (dataType && post)
         throw new Error('keyword with "post" flag cannot have "type"');
-      const { RULES } = this;
-      let ruleGroup = post ? RULES.post : RULES.rules.find(({ type: t }) => t === dataType);
+      const { RULES: RULES2 } = this;
+      let ruleGroup = post ? RULES2.post : RULES2.rules.find(({ type: t }) => t === dataType);
       if (!ruleGroup) {
         ruleGroup = { type: dataType, rules: [] };
-        RULES.rules.push(ruleGroup);
+        RULES2.rules.push(ruleGroup);
       }
-      RULES.keywords[keyword] = true;
+      RULES2.keywords[keyword] = true;
       if (!definition)
         return;
       const rule = {
@@ -4873,7 +4873,7 @@ var require_core = __commonJS({
         addBeforeRule.call(this, ruleGroup, rule, definition.before);
       else
         ruleGroup.rules.push(rule);
-      RULES.all[keyword] = rule;
+      RULES2.all[keyword] = rule;
       (_a4 = definition.implements) === null || _a4 === void 0 ? void 0 : _a4.forEach((kwd) => this.addKeyword(kwd));
     }
     function addBeforeRule(ruleGroup, rule, before) {
@@ -7264,8 +7264,8 @@ __export(cli_exports, {
 });
 module.exports = __toCommonJS(cli_exports);
 var import_node_child_process4 = require("node:child_process");
-var import_node_fs18 = require("node:fs");
-var import_node_path22 = require("node:path");
+var import_node_fs19 = require("node:fs");
+var import_node_path23 = require("node:path");
 var import_node_util2 = require("node:util");
 
 // ../../packages/kit-hosts/dist/types.js
@@ -8861,20 +8861,26 @@ function notePromoUse(state, app, now) {
 
 // ../../packages/kit-core/dist/products.generated.js
 var GENERATED_PRODUCTS = [
+  { id: "aigccheck", name: "AigcCheck", homeDir: ".aigccheck" },
   { id: "archlens", name: "ArchLens", homeDir: ".archlens" },
   { id: "bidmatch", name: "BidMatch", homeDir: ".bidmatch" },
   { id: "citeproof", name: "CiteProof", homeDir: ".citeproof" },
   { id: "claimdiff", name: "ClaimDiff", homeDir: ".claimdiff" },
+  { id: "copyreg", name: "CopyReg", homeDir: ".copyreg" },
   { id: "cvtailor", name: "CVTailor", homeDir: ".cvtailor" },
+  { id: "defensedeck", name: "DefenseDeck", homeDir: ".defensedeck" },
   { id: "domcraft", name: "DomCraft", homeDir: ".domcraft" },
+  { id: "dubquill", name: "DubQuill", homeDir: ".dubquill" },
   { id: "exampress", name: "ExamPress", homeDir: ".exampress" },
   { id: "glotgrid", name: "GlotGrid", homeDir: ".glotgrid" },
   { id: "gradenote", name: "GradeNote", homeDir: ".gradenote" },
   { id: "inkmap", name: "Inkmap", homeDir: ".inkmap" },
   { id: "invosift", name: "InvoSift", homeDir: ".invosift" },
   { id: "keepfix", name: "KeepFix", homeDir: ".keepfix" },
+  { id: "livegloss", name: "LiveGloss", homeDir: ".livegloss" },
   { id: "noterecall", name: "NoteHandoff", homeDir: ".noterecall" },
   { id: "pactpulse", name: "PactPulse", homeDir: ".pactpulse" },
+  { id: "paperplot", name: "PaperPlot", homeDir: ".paperplot" },
   { id: "payslice", name: "PaySlice", homeDir: ".payslice" },
   { id: "plaintone", name: "PlainTone", homeDir: ".plaintone" },
   { id: "planvas", name: "Planvas", homeDir: ".planvas" },
@@ -8884,6 +8890,7 @@ var GENERATED_PRODUCTS = [
   { id: "scorelens", name: "ScoreLens", homeDir: ".scorelens" },
   { id: "sheetforge", name: "SheetForge", homeDir: ".sheetforge" },
   { id: "shipshield", name: "ShipShield", homeDir: ".shipshield" },
+  { id: "subquill", name: "SubQuill", homeDir: ".subquill" },
   { id: "thesisfit", name: "ThesisFit", homeDir: ".thesisfit" },
   { id: "tokenlid", name: "TokenLid", homeDir: ".tokenlid" },
   { id: "undovault", name: "UndoVault", homeDir: ".undovault" },
@@ -8914,6 +8921,35 @@ function productStoreReviewUrl(productIdOrSlug, host) {
   }
   return `https://marketplace.visualstudio.com/items?itemName=${encodeURIComponent(`${publisher}.${extName}`)}&ssr=false#review-details`;
 }
+
+// ../../packages/kit-core/dist/pii.js
+var GAP = "\\s?(?:\u53F7\u7801|\u53F7|No\\.?|Number)?\\s*[:(\\[]?\\s*";
+var label = (words, value) => new RegExp(`(?<=(?:${words})${GAP})${value}`, "gi");
+var SEP = "[-\\s./\xB7_]{0,2}";
+var PLACE = "(?:(?!\u8D1F\u8D23|\u4F4D\u4E8E|\u53C2\u4E0E|\u7BA1\u7406|\u7B79\u5907|\u8FD0\u8425|\u5B8C\u6210)[\\u4E00-\\u9FFF]){2,20}";
+var ROOM = "(?:\\s?[\\u4E00-\\u9FFF]{2,8}(?=\\s?[\\dA-Za-z]{1,4}\\s?(?:\u5EA7|\u680B|\u5E62|\u53F7\u697C)))?(?:\\s?[\\dA-Za-z\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341-]{1,6}\\s?(?:\u53F7\u697C|\u697C|\u5C42|\u5355\u5143|\u5E62|\u680B|\u5EA7|\u5BA4|\u53F7)?){0,4}";
+var RULES = [
+  ["\u8EAB\u4EFD\u8BC1", /(?<![0-9A-Za-z])[1-9]\d{5}[ -]?(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[ -]?\d{3}[\dXx](?![0-9A-Za-z])/g],
+  ["\u8EAB\u4EFD\u8BC1", label("\u8EAB\u4EFD\u8BC1\u4EF6?|\u516C\u6C11\u8EAB\u4EFD|\u8BC1\u4EF6|ID ?Card", "[1-9]\\d{14}(?:\\d{2}[\\dXx])?(?![0-9A-Za-z])")],
+  ["\u62A4\u7167", label("\u62A4\u7167|\u901A\u884C\u8BC1|Passport", "[A-Z]{1,2}\\d{7,8}(?![0-9A-Za-z])")],
+  ["\u8EAB\u4EFD\u8BC1", label("\u519B\u5B98\u8BC1|\u58EB\u5175\u8BC1|\u8B66\u5B98\u8BC1", "[\\u4E00-\\u9FFF]{0,3}\u5B57?\u7B2C?\\d{6,10}\u53F7?(?!\\d)")],
+  ["\u8D26\u53F7", label("\u8D26\u53F7|\u5E10\u53F7|\u8D26\u6237|\u5E10\u6237|\u5361\u53F7|\u94F6\u884C\u5361|Account", "\\d(?:[ -]?\\d){9,24}(?!\\d)")],
+  ["\u8D26\u53F7", /(?<![\d.])(?:62|4\d|5[1-5])\d{2}([ -])\d{4}\1\d{4}\1\d{4}(?:\1\d{1,3})?(?!\d)/g],
+  ["\u90AE\u7BB1", /[A-Za-z0-9._%+-]+\s?(?:@|\(at\)|\[at\]) ?(?:\n ?)?[A-Za-z0-9-]+(?: ?(?:[.\u3002]|\(dot\)|\[dot\]) ?[A-Za-z0-9-]+)*(?:[.\u3002]| ?(?:\(dot\)|\[dot\]) ?)[A-Za-z]{2,}/gi],
+  ["\u90AE\u7BB1", /[A-Za-z0-9._%+-]+ at [A-Za-z0-9-]+(?: dot [A-Za-z0-9-]+)* dot (?:com|net|org|edu|gov|cn|io|me|co|info|hk|tw|uk|de|jp|sg)(?![A-Za-z])/gi],
+  ["\u90AE\u7BB1", label("\u90AE\u7BB1|\u90AE\u4EF6|E-?mail", "[A-Za-z0-9._%+-]+(?: [A-Za-z0-9._%+-]+)* ?@ ?[A-Za-z0-9-]+(?: ?\\. ?[A-Za-z0-9-]+)+")],
+  ["\u624B\u673A", new RegExp(`(?<![\\d.])(?:\\(?\\+?(?:00)?86\\)?${SEP})?1[3-9]\\d(?:${SEP}\\d{4}${SEP}\\d{4}|${SEP}\\d{3}${SEP}\\d{5}|(?:[-\\s./_]\\d{2}){4})(?!\\d|\\.\\d)`, "g")],
+  ["\u7535\u8BDD", /(?<![0-9A-Za-z]|[0-9A-Za-z][-_/]|\d,)\(?0\d{2,3}\)?[-\s]?\d{3,4}[-\s]?\d{4}(?:\s*(?:转|分机|ext\.?|-)\s*\d{1,6})?(?!\d)/gi],
+  ["\u7535\u8BDD", /(?<![0-9A-Za-z])\([2-9]\d{2}\)[ -]?\d{3}[ -.]\d{4}(?!\d)/g],
+  ["\u7535\u8BDD", /(?<![0-9A-Za-z+:.])\+\(?[1-9][\d\s().-]{6,16}\d(?!\d)/g],
+  ["\u5FAE\u4FE1", label("\u5FAE\u4FE1|WeChat|VX", "(?=[A-Za-z0-9_-]*[0-9_])[A-Za-z][A-Za-z0-9_-]{5,19}(?![A-Za-z0-9_-])")],
+  ["\u5FAE\u4FE1", /(?<=(?:微\s?信\s?号?|WeChat|VX|(?<![A-Za-z])wx)\s*[:(]\s*)[A-Za-z0-9_-]{5,20}(?![A-Za-z0-9_-])/gi],
+  ["QQ", label("(?<![A-Za-z])QQ", "[1-9]\\d{4,11}(?!\\d)")],
+  ["\u4F4F\u5740", /(?<=(?:家庭住址|现住址|现居住地|居住地址|通讯地址|联系地址|收件地址|住址|(?<![\u4E00-\u9FFF])地址|(?<![A-Za-z] ?)Address)\s*:\s*)(?!https?:|www\.|[^|;\n]*@)[^|;\n]{4,60}?(?=\s*(?:[|;\n]|\s{2,}|$|(?:电话|手机|邮箱|邮编|E-?mail|Phone|Tel)))/gi],
+  ["\u4F4F\u5740", new RegExp(`${PLACE}(?:\u8DEF|\u8857|\u9053|\u5DF7|\u5F04|\u80E1\u540C|\u5C0F\u533A|\u82D1|\u82B1\u56ED|\u6751|\u5BB6\u56ED|\u516C\u5BD3|\u65B0\u6751)\\s?\\d{1,5}\\s?(?:\u53F7\u697C|\u53F7|\u5F04|\u5E62|\u680B)(?!\u95E8?\u5E97|\u4ED3|\u7EBF|\u673A|\u697C\u5C42|\u9879\u76EE)${ROOM}`, "g")],
+  ["\u4F4F\u5740", /(?<![0-9A-Za-z])\d{1,5} (?:[NSEW]\.? )?[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2} (?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct)\b\.?(?:,? (?:Apt|Suite|Unit|#)\.? ?\w{1,6})?(?:, [A-Z][A-Za-z ]{1,25}, [A-Z]{2} \d{5})?/g],
+  ["\u4F4F\u5740", /(?<![A-Za-z])P\.? ?O\.? Box \d{1,6}/gi]
+];
 
 // ../../packages/kit-core/dist/index.js
 var YUNFAN_BILLING_ORIGIN = "https://zhiyuanv.com";
@@ -8966,7 +9002,8 @@ function createServiceContext(kit, storage, getOrigin, options) {
           --ctx.ownWrites;
         }
       },
-      ...storage.stamp && { stamp: () => storage.stamp() }
+      ...storage.stamp && { stamp: () => storage.stamp() },
+      ...storage.temporary && { temporary: () => storage.temporary() }
     },
     getOrigin,
     loginOnly: options.loginOnly,
@@ -9136,8 +9173,16 @@ function sanitize(raw, now) {
   const active = (Array.isArray(value.active) ? value.active : []).filter((item) => typeof item?.key === "string" && typeof item.at === "number" && item.at <= now + 6e4 && now - item.at < FREE_USE_ACTIVE_MS);
   return { used: Math.max(used, active.length), active };
 }
-function createFreeUses({ envPrefix, homeDir, total: configured = FREE_USES, now = Date.now }) {
+function createFreeUses({ envPrefix, homeDir, total: configured = FREE_USES, now = Date.now, onUse, onDenied }) {
   const listeners = /* @__PURE__ */ new Set();
+  let deniedAt = -Infinity;
+  const denied = () => {
+    if (now() - deniedAt >= 6e4) {
+      deniedAt = now();
+      onDenied?.();
+    }
+    return false;
+  };
   let memory;
   let queue = Promise.resolve();
   const total = () => {
@@ -9197,7 +9242,7 @@ function createFreeUses({ envPrefix, homeDir, total: configured = FREE_USES, now
     allow: (key2) => serial(async () => {
       const all = total();
       if (all <= 0)
-        return false;
+        return denied();
       const data = await read();
       const at2 = now();
       const current = key2 === void 0 ? data.active.reduce((a2, b2) => a2 && a2.at > b2.at ? a2 : b2, void 0) : data.active.find((item) => item.key === key2);
@@ -9207,12 +9252,13 @@ function createFreeUses({ envPrefix, homeDir, total: configured = FREE_USES, now
         return true;
       }
       if (data.used >= all)
-        return false;
+        return denied();
       if (key2 === void 0)
         return true;
       data.used += 1;
       data.active.push({ key: key2, at: at2 });
       await write(data);
+      onUse?.();
       for (const listener of [...listeners])
         listener();
       return true;
@@ -9225,6 +9271,9 @@ function createFreeUses({ envPrefix, homeDir, total: configured = FREE_USES, now
 }
 
 // ../../packages/kit-node/dist/license/api.js
+var import_node_fs10 = require("node:fs");
+var import_node_os3 = require("node:os");
+var import_node_path12 = require("node:path");
 var api = (path) => path;
 function billingOrigin(kit, raw) {
   if (!raw)
@@ -9254,12 +9303,16 @@ function mergeCookies(existing, response) {
   }
   return map2.size ? [...map2.entries()].map(([k2, v]) => `${k2}=${v}`).join("; ") : void 0;
 }
+var internalComputer = () => (0, import_node_fs10.existsSync)((0, import_node_path12.join)(process.env.YUNFAN_HOME || (0, import_node_path12.join)((0, import_node_os3.homedir)(), ".yunfan"), "internal"));
 function editionHeaders(kit, loc) {
   const language = loc === "en" ? kit.config.language?.() : void 0;
-  return { [kit.config.localeHeader]: loc, ...language && /^[A-Za-z-]{2,10}$/.test(language) && { "x-yunfan-language": language } };
+  return { [kit.config.localeHeader]: loc, ...language && /^[A-Za-z-]{2,10}$/.test(language) && { "x-yunfan-language": language }, ...internalComputer() && { "x-yunfan-internal": "1" } };
 }
-async function createCheckoutFlow(kit, origin, existingToken, existingCookie, localeHint) {
-  const loc = clientLocale(kit, localeHint);
+function resolveEditionLocale(kit, localeHint, paymentLocale) {
+  return paymentLocale === "zh" || paymentLocale === "en" ? paymentLocale : clientLocale(kit, localeHint);
+}
+async function createCheckoutFlow(kit, origin, existingToken, existingCookie, localeHint, paymentLocale) {
+  const loc = resolveEditionLocale(kit, localeHint, paymentLocale);
   const response = await fetch(origin + api("/billing/v1/connections"), {
     method: "POST",
     headers: {
@@ -9296,8 +9349,8 @@ function accountLinkRequest(kit, origin, path, body, loc, existingToken) {
     signal: AbortSignal.timeout(8e3)
   });
 }
-function checkoutPost(kit, checkoutUrl, action, origin, body, token, cookie, localeHint) {
-  const loc = clientLocale(kit, localeHint);
+function checkoutPost(kit, checkoutUrl, action, origin, body, token, cookie, localeHint, paymentLocale) {
+  const loc = resolveEditionLocale(kit, localeHint, paymentLocale);
   const link2 = new URL(checkoutUrl);
   const local = isLoopbackOrigin(origin);
   return fetch((local ? origin + link2.pathname : checkoutUrl) + "/" + action, {
@@ -9414,14 +9467,14 @@ function telemetryRequest(origin, payload) {
 }
 
 // ../../packages/kit-node/dist/license/telemetry.js
-var import_node_os5 = require("node:os");
+var import_node_os6 = require("node:os");
 
 // ../../packages/kit-node/dist/license/storage.js
 var import_promises2 = require("node:fs/promises");
 var import_node_crypto2 = require("node:crypto");
-var import_node_os3 = require("node:os");
-var import_node_path12 = require("node:path");
-var home = (kit) => process.env[env(kit, "HOME")] || (0, import_node_path12.join)((0, import_node_os3.homedir)(), kit.config.homeDir);
+var import_node_os4 = require("node:os");
+var import_node_path13 = require("node:path");
+var home = (kit) => process.env[env(kit, "HOME")] || (0, import_node_path13.join)((0, import_node_os4.homedir)(), kit.config.homeDir);
 async function atomicCreateIfMissing(path, initialContent) {
   return (await createIfMissing(path, initialContent)).value;
 }
@@ -9431,7 +9484,7 @@ async function createIfMissing(path, initialContent) {
   } catch (error62) {
     if (error62.code !== "ENOENT")
       throw error62;
-    await (0, import_promises2.mkdir)((0, import_node_path12.dirname)(path), { recursive: true, mode: 448 });
+    await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
     const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
     let created = true;
     try {
@@ -9454,8 +9507,8 @@ async function createIfMissing(path, initialContent) {
     return { value: await (0, import_promises2.readFile)(path, "utf8"), created };
   }
 }
-var reviewUsagePath = (kit) => (0, import_node_path12.join)(home(kit), "review-prompt");
-var feedbackMarkerPath = (kit) => (0, import_node_path12.join)(home(kit), "has-feedback");
+var reviewUsagePath = (kit) => (0, import_node_path13.join)(home(kit), "review-prompt");
+var feedbackMarkerPath = (kit) => (0, import_node_path13.join)(home(kit), "has-feedback");
 async function hasFeedbackMarker(kit) {
   try {
     await (0, import_promises2.stat)(feedbackMarkerPath(kit));
@@ -9467,7 +9520,7 @@ async function hasFeedbackMarker(kit) {
 async function markFeedbackSubmitted(kit) {
   try {
     const path = feedbackMarkerPath(kit);
-    await (0, import_promises2.mkdir)((0, import_node_path12.dirname)(path), { recursive: true, mode: 448 });
+    await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
     await (0, import_promises2.writeFile)(path, "1", { mode: 384 });
   } catch {
   }
@@ -9483,44 +9536,129 @@ async function readReviewUsage(kit) {
 }
 async function writeReviewUsage(kit, usage) {
   const path = reviewUsagePath(kit);
-  await (0, import_promises2.mkdir)((0, import_node_path12.dirname)(path), { recursive: true, mode: 448 });
+  await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
   const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
   await (0, import_promises2.writeFile)(temporary, JSON.stringify(usage), { mode: 384 });
   await (0, import_promises2.rename)(temporary, path);
 }
 async function localInstallId(kit) {
-  const path = (0, import_node_path12.join)(home(kit), "install-id");
+  const path = (0, import_node_path13.join)(home(kit), "install-id");
   const generated = "inst_" + (0, import_node_crypto2.randomUUID)().replace(/-/g, "").slice(0, 24);
   const value = (await atomicCreateIfMissing(path, generated)).trim();
   return /^[A-Za-z0-9_:-]{8,64}$/.test(value) ? value : void 0;
 }
-function fileSessionStorage(kit, path = (0, import_node_path12.join)(home(kit), "billing-session")) {
+var shortHash = (text3) => (0, import_node_crypto2.createHash)("sha256").update(text3).digest("hex").slice(0, 12);
+function sessionFallbackDir(kit, path) {
+  let user = "user";
+  try {
+    user = String(process.getuid?.() ?? (0, import_node_os4.userInfo)().username).replace(/[^\w.-]/g, "_") || user;
+  } catch {
+  }
+  return (0, import_node_path13.join)((0, import_node_os4.tmpdir)(), `${kit.config.homeDir.replace(/^\./, "")}-session-${user}-${shortHash(path)}`);
+}
+async function isPrivate(target, kind) {
+  const found = await (0, import_promises2.lstat)(target).catch(() => void 0);
+  if (!found || !(kind === "directory" ? found.isDirectory() : found.isFile()))
+    return false;
+  return !process.getuid || found.uid === process.getuid() && (found.mode & 63) === 0;
+}
+async function replaceFile(path, content) {
+  const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
+  try {
+    await (0, import_promises2.writeFile)(temporary, content, { mode: 384, flag: "wx" });
+    await (0, import_promises2.rename)(temporary, path).catch(async (error62) => {
+      if (process.platform !== "win32")
+        throw error62;
+      await new Promise((resolve5) => setTimeout(resolve5, 50));
+      await (0, import_promises2.rename)(temporary, path);
+    });
+  } finally {
+    await (0, import_promises2.rm)(temporary, { force: true }).catch(() => {
+    });
+  }
+}
+var tokenOf = (text3) => {
+  try {
+    return JSON.parse(text3 || "{}").token;
+  } catch {
+    return void 0;
+  }
+};
+function fileSessionStorage(kit, path = (0, import_node_path13.join)(home(kit), "billing-session")) {
+  const fallbackDir = sessionFallbackDir(kit, path);
+  const fallback = (0, import_node_path13.join)(fallbackDir, "billing-session");
+  const readText = (file2) => (0, import_promises2.readFile)(file2, "utf8").then((s) => s.trim(), () => void 0);
+  let temporary = false;
+  async function latest() {
+    const memory = kit.sessionMemory.get(path);
+    const main = await (0, import_promises2.stat)(path).catch(() => void 0);
+    const spare = await isPrivate(fallbackDir, "directory") && await isPrivate(fallback, "file") ? await (0, import_promises2.stat)(fallback).catch(() => void 0) : void 0;
+    const mainAt = main?.mtimeMs ?? -1;
+    const spareAt = spare?.mtimeMs ?? -1;
+    if (memory && memory.at >= Math.max(mainAt, spareAt))
+      return { value: memory.value, temporary: true };
+    if (spare && spareAt >= mainAt)
+      return { value: await readText(fallback) || void 0, temporary: true };
+    return { value: await readText(path) || void 0, temporary: false };
+  }
+  async function unsaved(value, elsewhere) {
+    const token = tokenOf(value);
+    return elsewhere && token !== void 0 && token !== tokenOf(await readText(path));
+  }
   return {
-    read: () => (0, import_promises2.readFile)(path, "utf8").then((s) => s.trim() || void 0, () => void 0),
+    async read() {
+      const found = await latest();
+      temporary = await unsaved(found.value, found.temporary);
+      return found.value;
+    },
     // Every write renames a new file into place, so the inode changes even when time and size do not.
-    stamp: () => (0, import_promises2.stat)(path).then((s) => `${s.ino}:${s.mtimeMs}:${s.size}`, () => void 0),
+    async stamp() {
+      const of = (file2) => (0, import_promises2.stat)(file2).then((s) => `${s.ino}:${s.mtimeMs}:${s.size}`, () => "");
+      const memory = kit.sessionMemory.get(path);
+      const parts = [await of(path), await of(fallback), memory ? `${memory.at}:${memory.count}` : ""];
+      return parts.some(Boolean) ? parts.join("|") : void 0;
+    },
     async write(token) {
-      if (!token)
-        return (0, import_promises2.rm)(path, { force: true });
-      await (0, import_promises2.mkdir)((0, import_node_path12.dirname)(path), { recursive: true, mode: 448 });
-      const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
       try {
-        await (0, import_promises2.writeFile)(temporary, token, { mode: 384, flag: "wx" });
-        await (0, import_promises2.rename)(temporary, path);
-      } finally {
-        await (0, import_promises2.rm)(temporary, { force: true });
+        if (token) {
+          await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
+          await replaceFile(path, token);
+        } else {
+          await (0, import_promises2.rm)(path, { force: true });
+        }
+        kit.sessionMemory.delete(path);
+        temporary = false;
+        await (0, import_promises2.rm)(fallbackDir, { recursive: true, force: true }).catch(() => {
+        });
+        return;
+      } catch {
       }
-    }
+      temporary = await unsaved(token, true);
+      try {
+        await (0, import_promises2.mkdir)(fallbackDir, { mode: 448 }).catch((error62) => {
+          if (error62.code !== "EEXIST")
+            throw error62;
+        });
+        if (!await isPrivate(fallbackDir, "directory"))
+          throw new Error("The fallback directory is not ours.");
+        await replaceFile(fallback, token ?? "");
+        kit.sessionMemory.delete(path);
+      } catch {
+        const count = (kit.sessionMemory.get(path)?.count ?? 0) + 1;
+        kit.sessionMemory.set(path, { value: token, at: Date.now(), count });
+      }
+    },
+    temporary: () => temporary
   };
 }
 var UNWRITABLE = /* @__PURE__ */ new Set(["EACCES", "EPERM", "EROFS", "ENOTDIR", "ENOENT"]);
 function trialStartPlaces(kit) {
   let account = "user";
   try {
-    account = (0, import_node_os3.userInfo)().username.replace(/[^\w.-]/g, "_") || account;
+    account = (0, import_node_os4.userInfo)().username.replace(/[^\w.-]/g, "_") || account;
   } catch {
   }
-  return [(0, import_node_path12.join)(home(kit), "trial-start"), (0, import_node_path12.join)((0, import_node_os3.tmpdir)(), `${kit.config.homeDir.replace(/^\./, "")}-${account}`, "trial-start")];
+  return [(0, import_node_path13.join)(home(kit), "trial-start"), (0, import_node_path13.join)((0, import_node_os4.tmpdir)(), `${kit.config.homeDir.replace(/^\./, "")}-${account}`, "trial-start")];
 }
 async function localTrial(kit) {
   let path = "";
@@ -9543,7 +9681,7 @@ async function localTrial(kit) {
     started = Date.now();
     const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
     try {
-      await (0, import_promises2.mkdir)((0, import_node_path12.dirname)(path), { recursive: true, mode: 448 });
+      await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
       await (0, import_promises2.writeFile)(temporary, String(started), { mode: 384, flag: "wx" });
       await (0, import_promises2.rename)(temporary, path);
     } catch {
@@ -9557,9 +9695,9 @@ async function localTrial(kit) {
 
 // ../../packages/kit-node/dist/promo.js
 var import_node_crypto3 = require("node:crypto");
-var import_node_fs10 = require("node:fs");
-var import_node_os4 = require("node:os");
-var import_node_path13 = require("node:path");
+var import_node_fs11 = require("node:fs");
+var import_node_os5 = require("node:os");
+var import_node_path14 = require("node:path");
 
 // ../../packages/kit-node/dist/license/mcp-host.js
 var noted;
@@ -9672,11 +9810,11 @@ function doNotTrack() {
 }
 function createPromoKit(config3) {
   const env2 = (name) => process.env[`${config3.envPrefix}_${name}`];
-  const dir = () => process.env.YUNFAN_HOME || (env2("HOME") ? (0, import_node_path13.join)(env2("HOME"), "yunfan") : (0, import_node_path13.join)((0, import_node_os4.homedir)(), ".yunfan"));
-  const stateFile = () => (0, import_node_path13.join)(dir(), "promo-state.json");
-  const installFile = () => (0, import_node_path13.join)(dir(), `promo-install-${config3.app}`);
-  const queueFile = () => (0, import_node_path13.join)(dir(), `promo-events-${config3.app}.json`);
-  const manifestFile = (key2) => (0, import_node_path13.join)(dir(), `promo-manifest-${config3.app}-${key2}.json`);
+  const dir = () => process.env.YUNFAN_HOME || (env2("HOME") ? (0, import_node_path14.join)(env2("HOME"), "yunfan") : (0, import_node_path14.join)((0, import_node_os5.homedir)(), ".yunfan"));
+  const stateFile = () => (0, import_node_path14.join)(dir(), "promo-state.json");
+  const installFile = () => (0, import_node_path14.join)(dir(), `promo-install-${config3.app}`);
+  const queueFile = () => (0, import_node_path14.join)(dir(), `promo-events-${config3.app}.json`);
+  const manifestFile = (key2) => (0, import_node_path14.join)(dir(), `promo-manifest-${config3.app}-${key2}.json`);
   const installedDirs2 = { ...INSTALLED_DIRS, ...config3.installedDirs };
   let shownThisSession = 0;
   const picked = /* @__PURE__ */ new Map();
@@ -9689,17 +9827,17 @@ function createPromoKit(config3) {
   let installId;
   const readJson2 = (file2) => {
     try {
-      return JSON.parse((0, import_node_fs10.readFileSync)(file2, "utf8"));
+      return JSON.parse((0, import_node_fs11.readFileSync)(file2, "utf8"));
     } catch {
       return void 0;
     }
   };
   const writeJson = (file2, value) => {
     try {
-      (0, import_node_fs10.mkdirSync)(dir(), { recursive: true });
+      (0, import_node_fs11.mkdirSync)(dir(), { recursive: true });
       const tmp = `${file2}.${process.pid}.tmp`;
-      (0, import_node_fs10.writeFileSync)(tmp, JSON.stringify(value));
-      (0, import_node_fs10.renameSync)(tmp, file2);
+      (0, import_node_fs11.writeFileSync)(tmp, JSON.stringify(value));
+      (0, import_node_fs11.renameSync)(tmp, file2);
     } catch {
     }
   };
@@ -9727,26 +9865,26 @@ function createPromoKit(config3) {
   };
   const isInstalled = (app) => {
     const folder = installedDirs2[app];
-    return !!folder && !env2("HOME") && !process.env.YUNFAN_HOME && (0, import_node_fs10.existsSync)((0, import_node_path13.join)((0, import_node_os4.homedir)(), folder));
+    return !!folder && !env2("HOME") && !process.env.YUNFAN_HOME && (0, import_node_fs11.existsSync)((0, import_node_path14.join)((0, import_node_os5.homedir)(), folder));
   };
   const install2 = () => {
     if (installId)
       return installId;
     try {
-      const saved = (0, import_node_fs10.readFileSync)(installFile(), "utf8").trim();
+      const saved = (0, import_node_fs11.readFileSync)(installFile(), "utf8").trim();
       if (INSTALL_ID.test(saved))
         return installId = saved;
     } catch {
     }
     const created = `inst_${(0, import_node_crypto3.randomUUID)().replace(/-/g, "").slice(0, 24)}`;
     try {
-      (0, import_node_fs10.mkdirSync)(dir(), { recursive: true });
-      (0, import_node_fs10.writeFileSync)(installFile(), created, { mode: 384 });
+      (0, import_node_fs11.mkdirSync)(dir(), { recursive: true });
+      (0, import_node_fs11.writeFileSync)(installFile(), created, { mode: 384 });
     } catch {
     }
     return installId = created;
   };
-  const imageFile = (url2) => (0, import_node_path13.join)(dir(), `promo-image-${(0, import_node_crypto3.createHash)("sha256").update(url2).digest("hex").slice(0, 16)}.json`);
+  const imageFile = (url2) => (0, import_node_path14.join)(dir(), `promo-image-${(0, import_node_crypto3.createHash)("sha256").update(url2).digest("hex").slice(0, 16)}.json`);
   const downloads = /* @__PURE__ */ new Map();
   async function download(url2) {
     try {
@@ -10293,7 +10431,10 @@ var PASSIVE_TELEMETRY_EVENTS = /* @__PURE__ */ new Set([
   "expired_nudge_shown",
   "md_seen",
   "onboarding_dismiss",
-  "skill_load"
+  "skill_load",
+  "entry_milestone_view",
+  "tools_register_fail",
+  "service_start_fail"
 ]);
 function inferNodeHost(kit) {
   const forced = process.env[env(kit, "HOST")];
@@ -10338,8 +10479,8 @@ async function sendPendingTelemetry(ctx) {
       const clean = p2.replace(/\\/g, "/");
       return process.platform === "win32" ? clean.toLowerCase() : clean;
     };
-    const sysTmp = norm((0, import_node_os5.tmpdir)()).replace(/\/+$/, "");
-    const homesToCheck = [process.env[env(ctx.kit, "HOME")] || "", (0, import_node_os5.homedir)()].filter(Boolean).map(norm);
+    const sysTmp = norm((0, import_node_os6.tmpdir)()).replace(/\/+$/, "");
+    const homesToCheck = [process.env[env(ctx.kit, "HOME")] || "", (0, import_node_os6.homedir)()].filter(Boolean).map(norm);
     for (const h3 of homesToCheck) {
       if (h3 === sysTmp || h3.startsWith(sysTmp + "/") || h3.startsWith("/tmp/") || h3.startsWith("/private/tmp/") || h3.includes("/var/folders/") || h3.includes("/appdata/local/temp/") || ctx.kit.config.testHomeMarkers.some((marker) => h3.includes(marker))) {
         return;
@@ -10458,6 +10599,7 @@ function updateSteps(host, entry2 = process.argv[1] ?? "") {
 
 // ../../packages/kit-node/dist/license/session.js
 var OFFLINE_PRO_GRACE_MS = 7 * 24 * 60 * 6e4;
+var CLOCK_SKEW_MS = 5e3;
 var PRO_RECHECK_STAMP_MS = 12 * 60 * 6e4;
 var CATALOG_CACHE_TTL_MS = 10 * 6e4;
 var catalogCache = /* @__PURE__ */ new Map();
@@ -10608,8 +10750,9 @@ function update(ctx, pro, connected = false, account, signInAgain = false) {
   const subscription = pro ? ctx.subscription : void 0;
   const refundEligibleUntil = pro && !subscription?.renews ? ctx.refundEligibleUntil : void 0;
   const needsEmailLink = connected && !signInAgain && ctx.needsEmailLink === true;
+  const signInNotKept = connected && ctx.storage.temporary?.() === true;
   const pricing = ctx.pricing;
-  if (ctx.current.pro === effectivePro && Boolean(ctx.current.connected) === connected && ctx.current.account === cleanAccount && Boolean(ctx.current.signInAgain) === signInAgain && Boolean(ctx.current.needsEmailLink) === needsEmailLink && ctx.current.expiresAt === subscription?.expiresAt && ctx.current.renews === subscription?.renews && Boolean(ctx.current.trial) === Boolean(subscription?.trial) && ctx.current.refundEligibleUntil === refundEligibleUntil && JSON.stringify(ctx.current.newVersion) === JSON.stringify(ctx.newVersion) && JSON.stringify(ctx.current.pricing) === JSON.stringify(pricing))
+  if (ctx.current.pro === effectivePro && Boolean(ctx.current.connected) === connected && ctx.current.account === cleanAccount && Boolean(ctx.current.signInAgain) === signInAgain && Boolean(ctx.current.needsEmailLink) === needsEmailLink && Boolean(ctx.current.signInNotKept) === signInNotKept && ctx.current.expiresAt === subscription?.expiresAt && ctx.current.renews === subscription?.renews && Boolean(ctx.current.trial) === Boolean(subscription?.trial) && ctx.current.refundEligibleUntil === refundEligibleUntil && JSON.stringify(ctx.current.newVersion) === JSON.stringify(ctx.newVersion) && JSON.stringify(ctx.current.pricing) === JSON.stringify(pricing))
     return;
   ctx.current = {
     pro: effectivePro,
@@ -10618,6 +10761,7 @@ function update(ctx, pro, connected = false, account, signInAgain = false) {
     ...cleanAccount && { account: cleanAccount },
     ...needsEmailLink && { needsEmailLink: true },
     ...signInAgain && { signInAgain: true },
+    ...signInNotKept && { signInNotKept: true },
     ...subscription && { expiresAt: subscription.expiresAt, renews: subscription.renews, ...subscription.trial && { trial: true } },
     ...refundEligibleUntil !== void 0 && { refundEligibleUntil },
     ...pricing && { pricing },
@@ -10740,7 +10884,7 @@ function refresh(ctx) {
         return;
       token = record2.token;
       const verifiedAt = record2.proVerifiedAt;
-      if (typeof verifiedAt === "number" && verifiedAt <= Date.now() && Date.now() - verifiedAt < OFFLINE_PRO_GRACE_MS) {
+      if (typeof verifiedAt === "number" && verifiedAt <= Date.now() + CLOCK_SKEW_MS && Date.now() - verifiedAt < OFFLINE_PRO_GRACE_MS) {
         offlinePro = { ...typeof record2.proAccount === "string" && { account: record2.proAccount.slice(0, 64) } };
       }
       const response = await entitlement(origin, record2.token);
@@ -10847,21 +10991,24 @@ async function sendPhoneCode(ctx, phone, localeHint) {
     const origin = billingOrigin(ctx.kit, ctx.getOrigin());
     if (!ctx.loginOnly && !postPayBind) {
       try {
-        const newFlow = () => ctx.flowCreation ??= createCheckoutFlow(ctx.kit, origin, void 0, void 0, locale).then((flow2) => ({ ...flow2, at: Date.now() })).finally(() => {
+        let flow = ctx.pendingCheckout;
+        const freshPending = Boolean(flow && flow.origin === origin && Date.now() - (flow.at ?? 0) < 10 * 6e4);
+        const flowLocale = freshPending && (flow.locale === "zh" || flow.locale === "en") ? flow.locale : locale;
+        const newFlow = () => ctx.flowCreation ??= createCheckoutFlow(ctx.kit, origin, void 0, void 0, flowLocale, flowLocale !== locale ? flowLocale : void 0).then((next) => ({ ...next, at: Date.now() })).finally(() => {
           ctx.flowCreation = void 0;
         });
-        let flow = ctx.pendingCheckout;
-        if (!flow || flow.origin !== origin || flow.locale !== locale) {
+        if (!flow || flow.origin !== origin || !freshPending && flow.locale !== locale) {
           flow = await newFlow();
           ctx.pendingCheckout = flow;
         }
         const sendAction = isEmail ? "email/send" : "sms";
-        const sendBody = isEmail ? { email: phone, locale } : { phone };
-        let smsRes = await checkoutPost(ctx.kit, flow.url, sendAction, origin, sendBody, flow.token, flow.cookie, locale);
+        const sendBody = isEmail ? { email: phone, locale: flowLocale } : { phone };
+        const explicitFlowLoc = flowLocale !== locale ? flowLocale : void 0;
+        let smsRes = await checkoutPost(ctx.kit, flow.url, sendAction, origin, sendBody, flow.token, flow.cookie, flowLocale, explicitFlowLoc);
         if (smsRes.status === 401 || smsRes.status === 403 || smsRes.status === 404 || smsRes.status === 410) {
           flow = await newFlow();
           ctx.pendingCheckout = flow;
-          smsRes = await checkoutPost(ctx.kit, flow.url, sendAction, origin, sendBody, flow.token, flow.cookie, locale);
+          smsRes = await checkoutPost(ctx.kit, flow.url, sendAction, origin, sendBody, flow.token, flow.cookie, flowLocale, explicitFlowLoc);
         }
         flow.cookie = mergeCookies(flow.cookie, smsRes);
         if (smsRes.status !== 204)
@@ -10913,9 +11060,11 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
     let cookie;
     const flow = ctx.pendingCheckout;
     if (!ctx.loginOnly && !postPayBind && flow && flow.origin === origin) {
+      const flowLocale = flow.locale === "zh" || flow.locale === "en" ? flow.locale : locale;
+      const explicitFlowLoc = flowLocale !== locale ? flowLocale : void 0;
       const verifyAction = isEmail ? "email/verify" : "login";
       const verifyBody = isEmail ? { email: phone, code, ...cleanWxTx && { wechatTransactionId: cleanWxTx } } : { phone, code, ...cleanWxTx && { wechatTransactionId: cleanWxTx } };
-      const loginRes = await checkoutPost(ctx.kit, flow.url, verifyAction, origin, verifyBody, flow.token, flow.cookie, locale);
+      const loginRes = await checkoutPost(ctx.kit, flow.url, verifyAction, origin, verifyBody, flow.token, flow.cookie, flowLocale, explicitFlowLoc);
       if (!loginRes.ok) {
         if (loginRes.status === 401 || loginRes.status === 403 || loginRes.status === 404 && !hasWxTx || loginRes.status === 410) {
           if (ctx.pendingCheckout === flow)
@@ -10928,19 +11077,19 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
       checkoutUrl = flow.url;
       if (ctx.pendingCheckout === flow)
         ctx.pendingCheckout = void 0;
-      const orderRes = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, {}, token, cookie, locale).catch(() => null);
+      const orderRes = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, {}, token, cookie, flowLocale, explicitFlowLoc).catch(() => null);
       if (orderRes?.ok) {
         cookie = mergeCookies(cookie, orderRes);
         const orderData = await orderRes.json().catch(() => null);
         if (orderData && typeof orderData === "object") {
           if (orderData.active === true) {
-            ctx.cachedOrder = { at: Date.now(), origin, locale, result: { status: "active", state: ctx.current } };
+            ctx.cachedOrder = { at: Date.now(), origin, locale: flowLocale, result: { status: "active", state: ctx.current } };
           } else if (typeof orderData.qr === "string" && orderData.qr) {
             const qr2 = orderData.qr.startsWith("data:image/") ? orderData.qr : "data:image/png;base64," + orderData.qr;
             ctx.cachedOrder = {
               at: Date.now(),
               origin,
-              locale,
+              locale: flowLocale,
               result: {
                 status: "qr",
                 qr: qr2,
@@ -10949,7 +11098,7 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
               }
             };
           } else if (typeof orderData.checkoutUrl === "string" && /^https:\/\//.test(orderData.checkoutUrl)) {
-            ctx.cachedOrder = { at: Date.now(), origin, locale, result: { status: "redirect", url: orderData.checkoutUrl } };
+            ctx.cachedOrder = { at: Date.now(), origin, locale: flowLocale, result: { status: "redirect", url: orderData.checkoutUrl } };
           }
         }
       }
@@ -11277,7 +11426,8 @@ async function orderPro(ctx, localeHint, options) {
   await hydrateSession(ctx);
   expectPurchase(ctx);
   const origin = billingOrigin(ctx.kit, ctx.getOrigin());
-  const loc = clientLocale(ctx.kit, localeHint);
+  const paymentLocale = options?.paymentLocale === "zh" || options?.paymentLocale === "en" ? options.paymentLocale : void 0;
+  const loc = paymentLocale ?? clientLocale(ctx.kit, localeHint);
   if (ctx.cachedOrder && ctx.cachedOrder.origin === origin && ctx.cachedOrder.locale === loc && Date.now() - ctx.cachedOrder.at < 8e3) {
     const hit = ctx.cachedOrder.result;
     ctx.cachedOrder = void 0;
@@ -11308,7 +11458,7 @@ async function orderPro(ctx, localeHint, options) {
     }
   }
   const requestOrder = async (checkoutUrl, token, cookie, persist) => {
-    const res = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, options?.prepared ? { prepared: true } : {}, token, cookie, localeHint);
+    const res = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, options?.prepared ? { prepared: true } : {}, token, cookie, localeHint, paymentLocale);
     if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410)
       return null;
     if (!res.ok)
@@ -11357,15 +11507,18 @@ async function orderPro(ctx, localeHint, options) {
   const existingCookie = record2?.origin === origin && typeof record2.cookie === "string" ? record2.cookie : void 0;
   if (record2?.origin === origin && typeof record2.checkoutUrl === "string" && typeof record2.token === "string") {
     const existing = await requestOrder(record2.checkoutUrl, record2.token, existingCookie, false);
-    if (existing)
-      return existing;
+    if (existing) {
+      const mismatchedMethod = Boolean(paymentLocale) && (loc === "zh" ? existing.status === "redirect" : existing.status === "qr");
+      if (!mismatchedMethod)
+        return existing;
+    }
   }
   const existingToken = record2?.origin === origin && typeof record2.token === "string" ? record2.token : void 0;
   const waiting = ctx.pendingCheckout;
   if (waiting && waiting.origin === origin && waiting.locale === loc && waiting.forToken === existingToken && Date.now() - (waiting.at ?? 0) < NEEDS_PHONE_REUSE_MS) {
     return { status: "needsPhone" };
   }
-  const flow = await createCheckoutFlow(ctx.kit, origin, existingToken, existingCookie, localeHint);
+  const flow = await createCheckoutFlow(ctx.kit, origin, existingToken, existingCookie, localeHint, paymentLocale);
   const ordered = await requestOrder(flow.url, flow.token, flow.cookie, true);
   if (ordered)
     return ordered;
@@ -11534,7 +11687,20 @@ function createLicenseKit(config3) {
   const kit = {
     config: { localeHeader: "x-yunfan-locale", pendingTokenHeaders: ["x-yunfan-pending-token"], ...config3 },
     review: config3.review,
-    cachedOsLocale: void 0
+    cachedOsLocale: void 0,
+    sessionMemory: /* @__PURE__ */ new Map()
+  };
+  const live = /* @__PURE__ */ new Set();
+  const asked = (ctx) => {
+    if (ctx.disposed)
+      return;
+    live.delete(ctx);
+    live.add(ctx);
+  };
+  const count = (event) => {
+    const ctx = [...live].at(-1);
+    if (ctx)
+      track(ctx, event);
   };
   function licenseService(storage, getOrigin, { loginOnly = false, host: defaultHost = "", waitPollMs = WAIT_FAST_MS, reviewPrompt = true, noTrial = false, codeOnlyEmail = false, appleIap } = {}) {
     const ctx = createServiceContext(kit, storage, getOrigin, {
@@ -11546,8 +11712,10 @@ function createLicenseKit(config3) {
       codeOnlyEmail,
       appleIap
     });
+    asked(ctx);
     return {
       async state(options) {
+        asked(ctx);
         await (ctx.trial ??= startTrial(ctx));
         const interval = !ctx.current.pro && Date.now() < ctx.fastPollUntil ? 2e3 : 6e4;
         if (await sessionChangedElsewhere(ctx)) {
@@ -11585,15 +11753,16 @@ function createLicenseKit(config3) {
         ctx.listeners.add(listener);
         return () => ctx.listeners.delete(listener);
       },
-      track: (event, count, hostHint) => track(ctx, event, count, hostHint),
+      track: (event, count2, hostHint) => track(ctx, event, count2, hostHint),
       flushTelemetry: () => flushTelemetry(ctx),
-      listFeedback: (hostHint, live) => listFeedback(ctx, hostHint, live),
+      listFeedback: (hostHint, live2) => listFeedback(ctx, hostHint, live2),
       getFeedback: (id, hostHint) => getFeedback(ctx, id, hostHint),
       submitFeedback: (input2, hostHint) => submitFeedback(ctx, input2, hostHint),
       replyFeedback: (id, input2, hostHint) => replyFeedback(ctx, id, input2, hostHint),
       storeReviewUrl: (hostHint) => storeReviewUrl(ctx, hostHint),
       dispose() {
         ctx.disposed = true;
+        live.delete(ctx);
         clearWaiting(ctx);
         clearTimeout(ctx.trialTimer);
         clearTimeout(ctx.timer);
@@ -11608,7 +11777,13 @@ function createLicenseKit(config3) {
     fileSessionStorage: (path) => fileSessionStorage(kit, path),
     resolveOsLocale: (probe) => resolveOsLocale(kit, probe),
     detectOsLocale: () => detectOsLocale(kit),
-    freeUses: (total) => createFreeUses({ envPrefix: config3.envPrefix, homeDir: config3.homeDir, ...total !== void 0 && { total } })
+    freeUses: (total) => createFreeUses({
+      envPrefix: config3.envPrefix,
+      homeDir: config3.homeDir,
+      ...total !== void 0 && { total },
+      onUse: () => count("free_use"),
+      onDenied: () => count("free_use_denied")
+    })
   };
 }
 
@@ -11713,6 +11888,7 @@ function stateFields(state) {
     ...freeQuota && { freeQuota },
     ...typeof state.lastSignIn === "string" && { lastSignIn: state.lastSignIn },
     ...state.signInAgain === true && { signInAgain: true },
+    ...state.signInNotKept === true && { signInNotKept: true },
     ...typeof state.expiresAt === "number" && Number.isFinite(state.expiresAt) && { expiresAt: state.expiresAt, renews: state.renews === true, ...state.trial === true && { trial: true } },
     ...typeof state.refundEligibleUntil === "number" && Number.isFinite(state.refundEligibleUntil) && { refundEligibleUntil: state.refundEligibleUntil },
     ...pricing && { pricing },
@@ -11880,7 +12056,9 @@ data: ${JSON.stringify(shown)}
         const license = service(binding);
         if (typeof license.orderPro !== "function")
           throw new Refusal(501, "not supported", { error: "not supported", fallback: true });
-        const order = body.prepared === true ? license.orderPro(locale[0], { prepared: true }) : license.orderPro(...locale);
+        const paymentLocale = body.paymentLocale === "zh" || body.paymentLocale === "en" ? body.paymentLocale : void 0;
+        const orderOpts = body.prepared === true || paymentLocale ? { ...body.prepared === true && { prepared: true }, ...paymentLocale && { paymentLocale } } : void 0;
+        const order = orderOpts ? license.orderPro(locale[0], orderOpts) : license.orderPro(...locale);
         return { result: await orderAnswer(await order, binding, request) };
       }
       case "phone-send": {
@@ -12088,9 +12266,9 @@ data: ${JSON.stringify(shown)}
 }
 
 // ../../packages/kit-node/dist/usage.js
-var import_node_fs11 = require("node:fs");
-var import_node_os6 = require("node:os");
-var import_node_path14 = require("node:path");
+var import_node_fs12 = require("node:fs");
+var import_node_os7 = require("node:os");
+var import_node_path15 = require("node:path");
 
 // ../../packages/kit-node/dist/demo.js
 var import_node_crypto4 = require("node:crypto");
@@ -12146,9 +12324,9 @@ function builtInDemos(demos, options = {}) {
 }
 
 // ../../packages/kit-node/dist/use-scope.js
-var import_node_fs12 = require("node:fs");
-var import_node_os7 = require("node:os");
-var import_node_path15 = require("node:path");
+var import_node_fs13 = require("node:fs");
+var import_node_os8 = require("node:os");
+var import_node_path16 = require("node:path");
 
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
@@ -12159,13 +12337,13 @@ var adsAllowed = (host) => !NO_ADS_HOSTS.has(key(host));
 var planPage = (locale) => locale === "zh" ? "https://www.zhiyuanv.com/domcraft.html" : "https://www.zhiyuanv.com/en/domcraft.html";
 
 // src/product.ts
-var import_node_os8 = require("node:os");
-var import_node_path16 = require("node:path");
+var import_node_os9 = require("node:os");
+var import_node_path17 = require("node:path");
 
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.8",
+  version: "0.3.9",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -12241,8 +12419,8 @@ var PRODUCT = {
   envPrefix: "DOMCRAFT",
   ...config && price && { sold: { config, price } }
 };
-function productHome(product, env2 = process.env, home2 = (0, import_node_os8.homedir)()) {
-  return env2[`${product.envPrefix}_HOME`] || (0, import_node_path16.join)(home2, product.homeDir);
+function productHome(product, env2 = process.env, home2 = (0, import_node_os9.homedir)()) {
+  return env2[`${product.envPrefix}_HOME`] || (0, import_node_path17.join)(home2, product.homeDir);
 }
 
 // src/account.ts
@@ -12310,9 +12488,9 @@ function createAccount(product = PRODUCT) {
 }
 
 // src/install.ts
-var import_node_fs13 = require("node:fs");
-var import_node_path17 = require("node:path");
-function stableNodePath(execPath, exists = import_node_fs13.existsSync) {
+var import_node_fs14 = require("node:fs");
+var import_node_path18 = require("node:path");
+function stableNodePath(execPath, exists = import_node_fs14.existsSync) {
   const m = /^(.*)\/Cellar\/(node(?:@[\w.]+)?)\/[^/]+\/bin\/node$/.exec(execPath);
   if (!m) return execPath;
   const [, prefix, formula] = m;
@@ -12324,22 +12502,22 @@ function stableNodePath(execPath, exists = import_node_fs13.existsSync) {
 function resolveNodeCommand(machine, options) {
   const execPath = options?.execPath ?? process.execPath;
   const isElectron = options?.isElectron ?? Boolean(process.versions.electron);
-  const exists = options?.exists ?? import_node_fs13.existsSync;
-  const base = (0, import_node_path17.basename)(execPath).toLowerCase();
+  const exists = options?.exists ?? import_node_fs14.existsSync;
+  const base = (0, import_node_path18.basename)(execPath).toLowerCase();
   if (!isElectron && (base === "node" || base === "node.exe") && exists(execPath)) {
     return stableNodePath(execPath, exists);
   }
   const candidates = machine.platform === "win32" ? [
     "C:\\Program Files\\nodejs\\node.exe",
-    (0, import_node_path17.join)(machine.home, "AppData", "Local", "Volta", "bin", "node.exe")
+    (0, import_node_path18.join)(machine.home, "AppData", "Local", "Volta", "bin", "node.exe")
   ] : [
     "/opt/homebrew/opt/node/bin/node",
     "/opt/homebrew/bin/node",
     "/usr/local/opt/node/bin/node",
     "/usr/local/bin/node",
-    (0, import_node_path17.join)(machine.home, ".volta", "bin", "node"),
-    (0, import_node_path17.join)(machine.home, ".asdf", "shims", "node"),
-    (0, import_node_path17.join)(machine.home, ".local", "share", "mise", "shims", "node"),
+    (0, import_node_path18.join)(machine.home, ".volta", "bin", "node"),
+    (0, import_node_path18.join)(machine.home, ".asdf", "shims", "node"),
+    (0, import_node_path18.join)(machine.home, ".local", "share", "mise", "shims", "node"),
     "/usr/bin/node"
   ];
   for (const cand of candidates) {
@@ -12352,15 +12530,15 @@ function resolveNodeCommand(machine, options) {
   return "node";
 }
 var HOSTS2 = {
-  cursor: { name: "Cursor", present: (machine) => (0, import_node_fs13.existsSync)((0, import_node_path17.join)(machine.home, ".cursor")) },
+  cursor: { name: "Cursor", present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".cursor")) },
   "claude-code": {
     name: "Claude Code",
-    present: (machine) => (0, import_node_fs13.existsSync)((0, import_node_path17.join)(machine.home, ".claude.json")) || (0, import_node_fs13.existsSync)((0, import_node_path17.join)(machine.home, ".claude"))
+    present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".claude.json")) || (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".claude"))
   },
-  codex: { name: "Codex", present: (machine) => (0, import_node_fs13.existsSync)((0, import_node_path17.join)(machine.home, ".codex")) },
+  codex: { name: "Codex", present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".codex")) },
   antigravity: {
     name: "Google Antigravity",
-    present: (machine) => (0, import_node_fs13.existsSync)(antigravityConfigDir(machine))
+    present: (machine) => (0, import_node_fs14.existsSync)(antigravityConfigDir(machine))
   }
 };
 var HOST_IDS2 = Object.keys(HOSTS2);
@@ -12374,12 +12552,12 @@ function install(options) {
   const { product, machine, programDir: programDir2 } = options;
   const hosts = wanted(options);
   const steps2 = [];
-  const bin = (0, import_node_path17.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
-  if (!(0, import_node_fs13.existsSync)((0, import_node_path17.join)(programDir2, `${product.slug}.cjs`))) {
+  const bin = (0, import_node_path18.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
+  if (!(0, import_node_fs14.existsSync)((0, import_node_path18.join)(programDir2, `${product.slug}.cjs`))) {
     throw new Error(`${programDir2} has no ${product.slug}.cjs: run \`npm run build\` first`);
   }
   replaceFolder(programDir2, bin);
-  const program = (0, import_node_path17.join)(bin, `${product.slug}.cjs`);
+  const program = (0, import_node_path18.join)(bin, `${product.slug}.cjs`);
   steps2.push({ target: "program", status: "installed", path: bin });
   const nodeCommand = resolveNodeCommand(machine);
   const server = { name: product.slug, command: nodeCommand, args: [program, "mcp"] };
@@ -12389,14 +12567,14 @@ function install(options) {
       steps2.push({ target: host.name, status: "skipped", note: "not found on this computer" });
       continue;
     }
-    const agyPackage = id === "antigravity" ? (0, import_node_path17.join)(programDir2, "..", "antigravity", product.slug) : void 0;
-    if (agyPackage && (0, import_node_fs13.existsSync)(agyPackage)) {
+    const agyPackage = id === "antigravity" ? (0, import_node_path18.join)(programDir2, "..", "antigravity", product.slug) : void 0;
+    if (agyPackage && (0, import_node_fs14.existsSync)(agyPackage)) {
       disconnect("antigravity", product.slug, machine);
       const placed = installPackage("antigravity", agyPackage, machine);
       if (placed.dir) {
         const pluginServer = { command: nodeCommand, args: [`\${PLUGIN_ROOT}/bin/${product.slug}.cjs`, "mcp"] };
-        (0, import_node_fs13.writeFileSync)(
-          (0, import_node_path17.join)(placed.dir, "mcp_config.json"),
+        (0, import_node_fs14.writeFileSync)(
+          (0, import_node_path18.join)(placed.dir, "mcp_config.json"),
           JSON.stringify({ mcpServers: { [product.slug]: pluginServer } }, null, 2) + "\n"
         );
       }
@@ -12411,8 +12589,8 @@ function install(options) {
       ...result.reason && { note: result.reason }
     });
     if (id === "cursor") {
-      const cursorPackage = (0, import_node_path17.join)(programDir2, "..", "cursor", product.slug);
-      if ((0, import_node_fs13.existsSync)(cursorPackage)) {
+      const cursorPackage = (0, import_node_path18.join)(programDir2, "..", "cursor", product.slug);
+      if ((0, import_node_fs14.existsSync)(cursorPackage)) {
         const placed = installPackage("cursor", cursorPackage, machine);
         steps2.push({ target: "Cursor plugin", status: placed.status, ...placed.dir && { path: placed.dir } });
       }
@@ -12435,9 +12613,9 @@ function uninstall(options) {
     }
   }
   if (!options.hosts) {
-    const bin = (0, import_node_path17.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
-    const there = (0, import_node_fs13.existsSync)(bin);
-    (0, import_node_fs13.rmSync)(bin, { recursive: true, force: true });
+    const bin = (0, import_node_path18.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
+    const there = (0, import_node_fs14.existsSync)(bin);
+    (0, import_node_fs14.rmSync)(bin, { recursive: true, force: true });
     steps2.push({ target: "program", status: there ? "removed" : "absent", path: bin });
   }
   return steps2;
@@ -29296,9 +29474,9 @@ function codePointLengthVar(doc, ctx, accessor, inDoubt) {
   doc.write(`const ${v} = typeof ${accessor} === "string" && ${inDoubt} ? ${cpLen}(${accessor}) : ${accessor}.length;`);
   return v;
 }
-function numericOperand(value, label) {
+function numericOperand(value, label2) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new ZodCompileUnsupportedError(`${label} bound of type ${typeof value}`);
+    throw new ZodCompileUnsupportedError(`${label2} bound of type ${typeof value}`);
   }
   return `${value}`;
 }
@@ -41936,9 +42114,9 @@ var ALL_PRESET_IDS = [
 
 // src/browser.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs14 = require("node:fs");
-var import_node_os9 = require("node:os");
-var import_node_path19 = require("node:path");
+var import_node_fs15 = require("node:fs");
+var import_node_os10 = require("node:os");
+var import_node_path20 = require("node:path");
 
 // src/core/component-locator.ts
 function fileExtension(filePath) {
@@ -42662,11 +42840,11 @@ function tailwindTextColors(workspace, cssVars, pageBackground) {
     const key2 = `${owner.id}|${JSON.stringify(behind.color)}|${large}`;
     if (seen.has(key2)) continue;
     seen.add(key2);
-    const { color, label } = text3;
-    const name = label.slice("text-".length);
+    const { color, label: label2 } = text3;
+    const name = label2.slice("text-".length);
     out.push({
       el: owner,
-      textClass: label,
+      textClass: label2,
       backgroundClass: behind.label,
       foreground: color,
       background: behind.color,
@@ -44513,20 +44691,20 @@ function craftFindings(ctx) {
       const siblings = parentOf(el2) ? childrenOf(parentOf(el2)) : [];
       const before = siblings[siblings.indexOf(el2) - 1];
       if (before && !HEADING.test(before.tag) && !/^(?:nav|img|svg|button|input|label)$/i.test(before.tag)) {
-        const label = model.boxOf.get(before);
+        const label2 = model.boxOf.get(before);
         const text3 = fullText(before);
         const inner = [before, ...childrenOf(before)].map((c2) => model.boxOf.get(c2));
         const caps = inner.some((b2) => tinyLabel(b2, text3));
         const h1 = el2.tag.toLowerCase() === "h1";
         if (h1 && text3 && text3.length <= 60 && (caps || inner.some(pill))) {
-          add("HERO_EYEBROW", "warning", label.at, `${label.label} ${text3}`, {
+          add("HERO_EYEBROW", "warning", label2.at, `${label2.label} ${text3}`, {
             message: `"${text3}" is a small label sitting right above the main headline, the default AI hero.`,
             messageZh: `\u201C${text3}\u201D\u662F\u7D27\u8D34\u4E3B\u6807\u9898\u4E0A\u65B9\u7684\u5C0F\u6807\u7B7E\uFF0C\u8FD9\u662F AI \u9996\u5C4F\u7684\u9ED8\u8BA4\u5199\u6CD5\u3002`,
             fix: "Drop it, or work the words into the headline.",
             fixZh: "\u53BB\u6389\u5B83\uFF0C\u6216\u628A\u8FD9\u51E0\u4E2A\u5B57\u5199\u8FDB\u6807\u9898\u3002"
           });
         } else if (!h1 && caps) {
-          add("KICKER_ABOVE_HEADING", "warning", label.at, `${label.label} ${text3}`, {
+          add("KICKER_ABOVE_HEADING", "warning", label2.at, `${label2.label} ${text3}`, {
             message: `"${text3}" is a tiny uppercase label above a section heading.`,
             messageZh: `\u201C${text3}\u201D\u662F\u7AE0\u8282\u6807\u9898\u4E0A\u65B9\u7684\u5168\u5927\u5199\u5C0F\u6807\u7B7E\u3002`,
             fix: "Delete it and let the heading carry the section.",
@@ -53243,7 +53421,7 @@ function declarationsFor(tokens, vars) {
 var TAILWIND_BASE = ":root{--tw-border-style:solid;--tw-gradient-from-position:0%;--tw-gradient-to-position:100%;--tw-gradient-via-position:50%;--tw-inset-shadow:0 0 #0000;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000}*{margin:0;padding:0;border:0 solid}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit}ol,ul{list-style:none}";
 
 // src/engine/translate.ts
-var import_node_path18 = require("node:path");
+var import_node_path19 = require("node:path");
 var VOID = /* @__PURE__ */ new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 var MAX_SHARED_CSS = 200 * 1024;
 var oneLine = (text3) => text3.replace(/\s+/g, " ");
@@ -53275,9 +53453,9 @@ var Translator = class {
     this.#shared = size <= MAX_SHARED_CSS ? css.join("\n") : "";
     this.#ownClasses = new Set(workspace.cssRules.flatMap((r) => [...r.selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1])));
     this.#tailwind = usesTailwind(workspace.files.filter((f2) => /\.s?css$/i.test(f2.path)).map((f2) => f2.content), workspace.elements, this.#ownClasses);
-    const hrefs = workspace.files.filter((f2) => /\.html?$/i.test(f2.path)).flatMap((f2) => [...f2.content.matchAll(/<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => import_node_path18.posix.basename(m[1].split(/[?#]/)[0])));
+    const hrefs = workspace.files.filter((f2) => /\.html?$/i.test(f2.path)).flatMap((f2) => [...f2.content.matchAll(/<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => import_node_path19.posix.basename(m[1].split(/[?#]/)[0])));
     const hasComponents = workspace.files.some((f2) => /\.(?:[jt]sx|vue|svelte)$/i.test(f2.path));
-    this.#loose = hasComponents ? "" : workspace.files.filter((f2) => /\.s?css$/i.test(f2.path) && !hrefs.includes(import_node_path18.posix.basename(f2.path))).map((f2) => f2.content).join("\n");
+    this.#loose = hasComponents ? "" : workspace.files.filter((f2) => /\.s?css$/i.test(f2.path) && !hrefs.includes(import_node_path19.posix.basename(f2.path))).map((f2) => f2.content).join("\n");
     this.#body = workspace.elements.find((el2) => el2.tag === "body" && el2.classTokens.length)?.classTokens.join(" ") ?? "";
   }
   #utilities(elements, extra = "") {
@@ -53291,7 +53469,7 @@ var Translator = class {
       const href = /stylesheet/i.test(tag) ? /\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1] : void 0;
       if (!href || /^(?:[a-z]+:)?\/\//i.test(href)) return tag;
       const path = href.split(/[?#]/)[0];
-      const css = path.startsWith("/") ? [...this.#files.values()].find((f2) => f2.path.endsWith(path)) : this.#files.get(import_node_path18.posix.normalize(import_node_path18.posix.join(import_node_path18.posix.dirname(file2.path), path)));
+      const css = path.startsWith("/") ? [...this.#files.values()].find((f2) => f2.path.endsWith(path)) : this.#files.get(import_node_path19.posix.normalize(import_node_path19.posix.join(import_node_path19.posix.dirname(file2.path), path)));
       return css ? styleTag(css.content) + tag.replace(/[^\n]/g, "") : tag;
     });
     const linked = this.#loose && this.#loose.length <= MAX_SHARED_CSS && !/<link\b[^>]*stylesheet/i.test(file2.content) ? insertStyle(own2, this.#loose) : own2;
@@ -53446,11 +53624,11 @@ function toFinding(id, detail, at2, subject = "") {
   return { ...finding, weight: WEIGHTS[known2.rule] ?? finding.weight };
 }
 var describe3 = (el2) => `<${el2.tag}${el2.classTokens.length ? ` class="${el2.classTokens.slice(0, 6).join(" ")}${el2.classTokens.length > 6 ? " \u2026" : ""}"` : ""}>`;
-function pairFrom(detail, at2, label) {
+function pairFrom(detail, at2, label2) {
   const m = /need ([\d.]+):1\).*?text (#[0-9a-f]{3,8}) on (#[0-9a-f]{3,8})\b/i.exec(detail);
   const fg = m && toRgb(m[2]);
   const bg = m && toRgb(m[3]);
-  return fg && bg ? contrastPair(fg, bg, Number(m[1]) < 4, at2.file, at2.line, label) : void 0;
+  return fg && bg ? contrastPair(fg, bg, Number(m[1]) < 4, at2.file, at2.line, label2) : void 0;
 }
 function withPair(finding, pair) {
   if (!pair.suggestedForeground) return { ...finding, contrast: pair };
@@ -53728,11 +53906,11 @@ var PageUnavailable = class extends Error {
     this.name = "PageUnavailable";
   }
 };
-function findBrowser(env2 = process.env, platform = process.platform, exists = import_node_fs14.existsSync) {
+function findBrowser(env2 = process.env, platform = process.platform, exists = import_node_fs15.existsSync) {
   if (env2.DOMCRAFT_CHROME) return exists(env2.DOMCRAFT_CHROME) ? env2.DOMCRAFT_CHROME : void 0;
   const candidates = [];
   if (platform === "darwin") {
-    for (const root of ["/Applications", (0, import_node_path19.join)(env2.HOME ?? "", "Applications")]) {
+    for (const root of ["/Applications", (0, import_node_path20.join)(env2.HOME ?? "", "Applications")]) {
       for (const name of ["Google Chrome", "Microsoft Edge", "Chromium", "Brave Browser"]) candidates.push(`${root}/${name}.app/Contents/MacOS/${name}`);
     }
   } else if (platform === "win32") {
@@ -53740,8 +53918,8 @@ function findBrowser(env2 = process.env, platform = process.platform, exists = i
       if (root) candidates.push(`${root}\\Google\\Chrome\\Application\\chrome.exe`, `${root}\\Microsoft\\Edge\\Application\\msedge.exe`, `${root}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`);
     }
   } else {
-    for (const dir of (env2.PATH ?? "").split(import_node_path19.delimiter)) {
-      for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]) if (dir) candidates.push((0, import_node_path19.join)(dir, name));
+    for (const dir of (env2.PATH ?? "").split(import_node_path20.delimiter)) {
+      for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]) if (dir) candidates.push((0, import_node_path20.join)(dir, name));
     }
   }
   return candidates.find(exists);
@@ -53823,7 +54001,7 @@ async function inspectPage(rawUrl, options = {}) {
   const browser = options.browser ?? findBrowser();
   if (!browser) throw new PageUnavailable("Page checks need Chrome, Edge or Chromium on this machine. Install one, or set DOMCRAFT_CHROME to its path.");
   const timeout = options.timeoutMs ?? 3e4;
-  const profile = (0, import_node_fs14.mkdtempSync)((0, import_node_path19.join)((0, import_node_os9.tmpdir)(), "domcraft-page-"));
+  const profile = (0, import_node_fs15.mkdtempSync)((0, import_node_path20.join)((0, import_node_os10.tmpdir)(), "domcraft-page-"));
   const child = (0, import_node_child_process3.spawn)(
     browser,
     ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--use-mock-keychain", "--password-store=basic", "--mute-audio", "--hide-scrollbars", ...options.noSandbox ? ["--no-sandbox"] : [], "about:blank"],
@@ -53880,14 +54058,14 @@ async function inspectPage(rawUrl, options = {}) {
     await exited;
     clearTimeout(force);
     try {
-      (0, import_node_fs14.rmSync)(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      (0, import_node_fs15.rmSync)(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     } catch {
     }
   }
 }
 
 // src/work.ts
-var import_node_fs16 = require("node:fs");
+var import_node_fs17 = require("node:fs");
 
 // src/core/design-system.ts
 var DESIGN_SYSTEM_PRESETS = {
@@ -54833,20 +55011,20 @@ var DEMO_BUNDLE = {
 };
 
 // src/core/workspace.ts
-var import_node_fs15 = require("node:fs");
-var import_node_path20 = require("node:path");
+var import_node_fs16 = require("node:fs");
+var import_node_path21 = require("node:path");
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([".html", ".htm", ".jsx", ".tsx", ".vue", ".css", ".scss", ".svelte"]);
 var IGNORED_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".output", "coverage", ".turbo"]);
 var MAX_WORKSPACE_FILES = 120;
 var MAX_FILE_BYTES = 512 * 1024;
 function collectWorkspaceFiles(repoPath, limit = MAX_WORKSPACE_FILES, skipped = []) {
-  if (!repoPath || !(0, import_node_fs15.existsSync)(repoPath)) return [];
+  if (!repoPath || !(0, import_node_fs16.existsSync)(repoPath)) return [];
   const results = [];
   function walk(dir) {
     if (results.length >= limit) return;
     let entries;
     try {
-      entries = (0, import_node_fs15.readdirSync)(dir, { withFileTypes: true });
+      entries = (0, import_node_fs16.readdirSync)(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -54855,39 +55033,39 @@ function collectWorkspaceFiles(repoPath, limit = MAX_WORKSPACE_FILES, skipped = 
       if (results.length >= limit) return;
       if (entry2.isDirectory()) {
         if (!IGNORED_DIRS.has(entry2.name) && !entry2.name.startsWith(".")) {
-          walk((0, import_node_path20.join)(dir, entry2.name));
+          walk((0, import_node_path21.join)(dir, entry2.name));
         }
         continue;
       }
       if (!entry2.isFile()) continue;
-      if (!UI_EXTENSIONS.has((0, import_node_path20.extname)(entry2.name).toLowerCase()) && entry2.name.toLowerCase() !== "design.md") continue;
-      const full = (0, import_node_path20.join)(dir, entry2.name);
+      if (!UI_EXTENSIONS.has((0, import_node_path21.extname)(entry2.name).toLowerCase()) && entry2.name.toLowerCase() !== "design.md") continue;
+      const full = (0, import_node_path21.join)(dir, entry2.name);
       try {
-        const st2 = (0, import_node_fs15.statSync)(full);
+        const st2 = (0, import_node_fs16.statSync)(full);
         if (st2.size > MAX_FILE_BYTES) {
-          skipped.push({ path: (0, import_node_path20.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name, bytes: st2.size });
+          skipped.push({ path: (0, import_node_path21.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name, bytes: st2.size });
           continue;
         }
         results.push({
-          path: (0, import_node_path20.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name,
-          content: (0, import_node_fs15.readFileSync)(full, "utf8")
+          path: (0, import_node_path21.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name,
+          content: (0, import_node_fs16.readFileSync)(full, "utf8")
         });
       } catch {
       }
     }
   }
   try {
-    const st2 = (0, import_node_fs15.statSync)(repoPath);
+    const st2 = (0, import_node_fs16.statSync)(repoPath);
     if (st2.isFile()) {
       if (st2.size > MAX_FILE_BYTES) {
         skipped.push({ path: repoPath, bytes: st2.size });
         return [];
       }
-      return [{ path: repoPath, content: (0, import_node_fs15.readFileSync)(repoPath, "utf8") }];
+      return [{ path: repoPath, content: (0, import_node_fs16.readFileSync)(repoPath, "utf8") }];
     }
     walk(repoPath);
-    const design = (0, import_node_fs15.readdirSync)(repoPath).find((name) => name.toLowerCase() === "design.md");
-    if (design && !results.some((f2) => f2.path === design) && (0, import_node_fs15.statSync)((0, import_node_path20.join)(repoPath, design)).size <= MAX_FILE_BYTES) results.push({ path: design, content: (0, import_node_fs15.readFileSync)((0, import_node_path20.join)(repoPath, design), "utf8") });
+    const design = (0, import_node_fs16.readdirSync)(repoPath).find((name) => name.toLowerCase() === "design.md");
+    if (design && !results.some((f2) => f2.path === design) && (0, import_node_fs16.statSync)((0, import_node_path21.join)(repoPath, design)).size <= MAX_FILE_BYTES) results.push({ path: design, content: (0, import_node_fs16.readFileSync)((0, import_node_path21.join)(repoPath, design), "utf8") });
   } catch {
     return [];
   }
@@ -54930,7 +55108,7 @@ var NoSource = class extends Error {
   }
 };
 function repoFiles(repoPath, skipped = []) {
-  if (!(0, import_node_fs16.existsSync)(repoPath)) throw new NoSource(`Path does not exist: ${repoPath}`, "pathMissing", repoPath);
+  if (!(0, import_node_fs17.existsSync)(repoPath)) throw new NoSource(`Path does not exist: ${repoPath}`, "pathMissing", repoPath);
   return collectWorkspaceFiles(repoPath, void 0, skipped);
 }
 var LIMIT_KB = Math.round(MAX_FILE_BYTES / 1024);
@@ -55187,9 +55365,9 @@ function createMcpServer(options = {}) {
 var HAS_MCP = true;
 
 // src/server.ts
-var import_node_fs17 = require("node:fs");
+var import_node_fs18 = require("node:fs");
 var import_node_http = require("node:http");
-var import_node_path21 = require("node:path");
+var import_node_path22 = require("node:path");
 var PAGE_FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/main.js": ["main.js", "text/javascript; charset=utf-8"],
@@ -55236,7 +55414,7 @@ async function readJson(req) {
 function completedCounter(file2) {
   const read = () => {
     try {
-      return Math.max(0, Number.parseInt((0, import_node_fs17.readFileSync)(file2, "utf8"), 10) || 0);
+      return Math.max(0, Number.parseInt((0, import_node_fs18.readFileSync)(file2, "utf8"), 10) || 0);
     } catch {
       return 0;
     }
@@ -55245,8 +55423,8 @@ function completedCounter(file2) {
     read,
     add() {
       try {
-        (0, import_node_fs17.mkdirSync)((0, import_node_path21.dirname)(file2), { recursive: true });
-        (0, import_node_fs17.writeFileSync)(file2, String(read() + 1));
+        (0, import_node_fs18.mkdirSync)((0, import_node_path22.dirname)(file2), { recursive: true });
+        (0, import_node_fs18.writeFileSync)(file2, String(read() + 1));
       } catch {
       }
     }
@@ -55263,7 +55441,7 @@ async function startServer(options) {
   const product = options.product ?? PRODUCT;
   const account = options.account;
   const domcraft = createDomCraft(account, options.host ?? "browser");
-  const completed = completedCounter((0, import_node_path21.join)(productHome(product), "completed"));
+  const completed = completedCounter((0, import_node_path22.join)(productHome(product), "completed"));
   const fallbackRepo = options.defaultRepoPath ?? "";
   const accountRoutes = account ? createAccountRoutes({
     resolve: (request) => account.bind(request.host, request.account),
@@ -55354,10 +55532,10 @@ async function startServer(options) {
       }
       const page = req.method === "GET" ? PAGE_FILES[path] : void 0;
       if (page) {
-        const file2 = (0, import_node_path21.resolve)(options.webDir, page[0]);
-        if (file2.startsWith((0, import_node_path21.resolve)(options.webDir)) && (0, import_node_fs17.existsSync)(file2)) {
+        const file2 = (0, import_node_path22.resolve)(options.webDir, page[0]);
+        if (file2.startsWith((0, import_node_path22.resolve)(options.webDir)) && (0, import_node_fs18.existsSync)(file2)) {
           res.writeHead(200, { "content-type": page[1], "cache-control": "no-store" });
-          return void res.end((0, import_node_fs17.readFileSync)(file2));
+          return void res.end((0, import_node_fs18.readFileSync)(file2));
         }
       }
       sendJson(res, 404, { error: "not found" });
@@ -55396,15 +55574,15 @@ ${HAS_MCP ? `  install [--hosts a,b]         install into hosts on this machine 
 ` : ""}  version                       print version
 `;
 function programDir() {
-  const entry2 = process.argv[1] ? (0, import_node_fs18.realpathSync)(process.argv[1]) : "";
-  if (entry2.endsWith(`${PRODUCT.slug}.cjs`)) return (0, import_node_path22.dirname)(entry2);
-  return (0, import_node_path22.join)((0, import_node_path22.dirname)(entry2), "..", "dist", "bin");
+  const entry2 = process.argv[1] ? (0, import_node_fs19.realpathSync)(process.argv[1]) : "";
+  if (entry2.endsWith(`${PRODUCT.slug}.cjs`)) return (0, import_node_path23.dirname)(entry2);
+  return (0, import_node_path23.join)((0, import_node_path23.dirname)(entry2), "..", "dist", "bin");
 }
 function webDir() {
-  const beside = (0, import_node_path22.join)(programDir(), "web");
-  if ((0, import_node_fs18.existsSync)((0, import_node_path22.join)(beside, "index.html"))) return beside;
-  for (const other of [(0, import_node_path22.join)(programDir(), "..", "web"), (0, import_node_path22.join)(programDir(), "..", "dist", "bin", "web")]) {
-    if ((0, import_node_fs18.existsSync)((0, import_node_path22.join)(other, "index.html")) && (0, import_node_fs18.existsSync)((0, import_node_path22.join)(other, "main.js"))) return other;
+  const beside = (0, import_node_path23.join)(programDir(), "web");
+  if ((0, import_node_fs19.existsSync)((0, import_node_path23.join)(beside, "index.html"))) return beside;
+  for (const other of [(0, import_node_path23.join)(programDir(), "..", "web"), (0, import_node_path23.join)(programDir(), "..", "dist", "bin", "web")]) {
+    if ((0, import_node_fs19.existsSync)((0, import_node_path23.join)(other, "index.html")) && (0, import_node_fs19.existsSync)((0, import_node_path23.join)(other, "main.js"))) return other;
   }
   return beside;
 }
@@ -55479,12 +55657,12 @@ async function runCli(argv = process.argv.slice(2), machine = thisMachine()) {
     return 0;
   }
   const pathArg = typeof values.repo === "string" ? values.repo : command === "audit" || command === "design-md" ? positionals[1] : void 0;
-  if (pathArg !== void 0 && !(0, import_node_fs18.existsSync)(pathArg)) {
+  if (pathArg !== void 0 && !(0, import_node_fs19.existsSync)(pathArg)) {
     process.stderr.write(`No such file or folder: ${pathArg}
 `);
     return 2;
   }
-  const oneFile = pathArg !== void 0 && (0, import_node_fs18.statSync)(pathArg).isFile() ? [{ path: pathArg, content: (0, import_node_fs18.readFileSync)(pathArg, "utf8") }] : void 0;
+  const oneFile = pathArg !== void 0 && (0, import_node_fs19.statSync)(pathArg).isFile() ? [{ path: pathArg, content: (0, import_node_fs19.readFileSync)(pathArg, "utf8") }] : void 0;
   const source = oneFile ? { files: oneFile } : { repoPath: pathArg ?? process.cwd() };
   const account = createAccount(PRODUCT);
   const service = createDomCraft(account, command === "mcp" ? "mcp" : "cli");

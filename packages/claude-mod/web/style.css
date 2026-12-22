@@ -741,8 +741,12 @@ select:focus-visible,
   transition: border-color .14s ease, box-shadow .14s ease; }
 #sign-in-wechat-tx:focus { border-color: var(--ui-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 16%, transparent); }
 #sign-in-wechat-tx::placeholder { color: color-mix(in srgb, var(--ui-muted) 72%, transparent); }
-#wechat-tx-field[hidden], .phone-wechat-tx-toggle[hidden], .wechat-pay-sign-in[hidden] { display: none; }
-.phone-wechat-tx-toggle, .wechat-pay-sign-in { justify-self: center; font-size: 11.5px; padding: 2px 6px; text-align: center; }
+#wechat-tx-field[hidden], .phone-wechat-tx-toggle[hidden], .wechat-pay-sign-in[hidden], .wechat-pay-switch[hidden] { display: none; }
+.phone-wechat-tx-toggle, .wechat-pay-sign-in, .wechat-pay-switch { justify-self: center; font-size: 11.5px; padding: 2px 6px; text-align: center; }
+.wechat-pay-switch { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-primary) 9%, var(--ui-solid));
+  border: 1px solid color-mix(in srgb, var(--ui-primary) 24%, var(--ui-border)); }
+.wechat-pay-switch:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-primary) 15%, var(--ui-solid)); text-decoration: none; }
 #send-phone-code { flex: none; height: 28px; padding: 0 8.5px; border: none; border-radius: 7px;
   background: color-mix(in srgb, var(--ui-primary) 11%, transparent); color: var(--ui-primary);
   user-select: none; -webkit-user-select: none;
@@ -781,7 +785,7 @@ select:focus-visible,
 .popup-fallback-link, .popup-copy-link { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px;
   border-radius: 6px; font-size: 11.5px; font-weight: 560; text-decoration: none; cursor: pointer;
   transition: background .12s ease, border-color .12s ease; }
-.popup-fallback-link { background: var(--ui-primary); color: #fff; border: 1px solid transparent; }
+.popup-fallback-link { background: #2563eb; color: #fff; border: 1px solid #2563eb; }
 .popup-fallback-link:hover { filter: brightness(1.06); }
 .popup-copy-link { background: var(--ui-solid); color: var(--ui-text); border: 1px solid var(--ui-border-strong); }
 .popup-copy-link:hover { background: var(--ui-hover); }
@@ -821,7 +825,8 @@ select:focus-visible,
 .card-pay-link { justify-self: center; font-size: 11.5px; padding: 2px 6px; }
 .card-pay-stage .buy { width: 100%; min-height: 40px; font-size: 13px; border-radius: 9px; }
 .wechat-pay[data-mode="card"] .wechat-pay-icon { background: color-mix(in srgb, var(--ui-primary) 12%, transparent); color: var(--ui-primary); }
-.wechat-pay[data-mode="card"] .wechat-pay-status { background: color-mix(in srgb, var(--ui-primary) 10%, transparent); color: var(--ui-primary); }
+.wechat-pay[data-mode="card"] .wechat-pay-status { background: color-mix(in srgb, var(--ui-primary) 10%, transparent); color: #1d4ed8; }
+:root.dark .wechat-pay[data-mode="card"] .wechat-pay-status { color: #93c5fd; }
 .wechat-pay[data-mode="card"] .wechat-pay-dot { background: var(--ui-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-primary) 22%, transparent); }
 #wechat-pay-qr { display: block; width: 100%; height: 100%; border-radius: 4px; image-rendering: pixelated; }
 .wechat-pay-expired { position: absolute; inset: 0; border-radius: 12px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(2px);
@@ -829,7 +834,7 @@ select:focus-visible,
 .wechat-refresh-btn { padding: 5px 12px; border-radius: 6px; border: none; background: #07c160; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
 .wechat-refresh-btn:hover:not(:disabled) { background: #06ad56; }
 .wechat-pay-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: center;
-  padding: 3px 10px; border-radius: 999px; background: rgba(7, 193, 96, .1); color: #059669;
+  padding: 3px 10px; border-radius: 999px; background: rgba(7, 193, 96, .1); color: #047857;
   font-size: 11.5px; font-weight: 560; font-variant-numeric: tabular-nums; }
 :root.dark .wechat-pay-status { background: rgba(16, 185, 129, .16); color: #34d399; }
 .wechat-pay-dot { width: 6px; height: 6px; border-radius: 50%; background: #07c160; box-shadow: 0 0 0 2px rgba(7, 193, 96, .22); }
@@ -839,7 +844,7 @@ select:focus-visible,
 .account-unread-dot { position: absolute; top: -1px; right: -1px; width: 7px; height: 7px; border-radius: 50%;
   background: #2563eb; border: 1.5px solid var(--ui-solid); pointer-events: none; }
 .account-unread-dot[hidden], .account-feedback-bar[hidden], .account-feedback-pill[hidden],
-.upgrade-fallback-wrap[hidden], .upgrade-feedback-wrap[hidden], #yunfan-feedback[hidden], #yunfan-review-banner[hidden],
+.upgrade-fallback-wrap[hidden], .upgrade-feedback-wrap[hidden], #yunfan-feedback[hidden], #yunfan-review-banner[hidden], #yunfan-aha-nudge[hidden],
 .yf-fb-body[hidden], .yf-fb-list[hidden], .yf-fb-thread-view[hidden], .yf-fb-zoom[hidden],
 .yf-fb-add-img[hidden], .yf-fb-field[hidden], .yf-fb-note[hidden] { display: none !important; }
 
@@ -947,17 +952,22 @@ select:focus-visible,
 .yf-rev-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--ui-border-strong);
   background: var(--ui-subtle); color: var(--ui-text); font-size: 12px; font-weight: 600; cursor: pointer; }
 .yf-rev-btn:hover { background: var(--ui-hover); }
-.yf-rev-btn--good { background: var(--ui-primary); border-color: var(--ui-primary); color: #fff; }
-.yf-rev-btn--good:hover { filter: brightness(1.06); background: var(--ui-primary); }
+.yf-rev-btn--good { background: #2563eb; border-color: #2563eb; color: #fff; }
+.yf-rev-btn--good:hover { filter: brightness(1.06); background: #2563eb; }
 .yf-rev-close { border: none; background: transparent; color: var(--ui-muted); font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer; }
+.yf-aha-nudge { padding: 11px 36px 11px 14px; }
+.yf-aha-nudge .yf-rev-close { position: absolute; top: 7px; right: 7px; width: 26px; height: 26px; padding: 0; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.yf-aha-nudge .yf-rev-close:hover { background: var(--ui-hover); color: var(--ui-text); }
+body:has(#yunfan-aha-nudge:not([hidden])) { padding-bottom: 116px; }
 
 /* Built-in demo results (showDemoNote): a quiet strip above the result of a product's own example. */
 .yunfan-demo-note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; padding: 7px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--ui-primary, #336df4) 7%, var(--ui-subtle, #f5f6f8)); border: 1px dashed color-mix(in srgb, var(--ui-primary, #336df4) 30%, var(--ui-border, #d9dce3));
   color: var(--ui-text, inherit); font-size: 12.5px; line-height: 1.45; }
-.yunfan-demo-badge { flex: none; padding: 1px 7px; border-radius: 999px; background: var(--ui-primary, #336df4); color: #fff; font-size: 11px; font-weight: 650; letter-spacing: .02em; }
-.yunfan-demo-hint { flex: 1 1 180px; min-width: 0; color: var(--ui-muted, inherit); }
-.yunfan-demo-action { flex: none; border: none; background: none; padding: 2px 4px; border-radius: 4px; color: var(--ui-primary, #336df4); font: inherit; font-weight: 600; cursor: pointer; }
+.yunfan-demo-badge { flex: none; padding: 1px 7px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 650; letter-spacing: .02em; }
+.yunfan-demo-hint { flex: 1 1 180px; min-width: 0; color: color-mix(in srgb, var(--ui-text, #1f2328) 76%, var(--ui-muted, #656d76)); }
+.yunfan-demo-action { flex: none; border: none; background: none; padding: 2px 4px; border-radius: 4px; color: #2457d6; font: inherit; font-weight: 600; cursor: pointer; }
+:root.dark .yunfan-demo-action { color: #8ab4ff; }
 .yunfan-demo-action:hover { text-decoration: underline; }
 .yunfan-demo-action:focus-visible { outline: 2px solid var(--ui-primary, #336df4); outline-offset: 2px; }
 
