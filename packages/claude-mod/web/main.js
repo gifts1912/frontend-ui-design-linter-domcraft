@@ -65,7 +65,7 @@ function createNewVersionView(options) {
   const { t, panel, openDownload } = options;
   let drawn = "";
   let card;
-  let line;
+  let line2;
   const seen = () => {
     try {
       return localStorage.getItem(SEEN);
@@ -103,8 +103,8 @@ function createNewVersionView(options) {
   }
   function remove() {
     card?.remove();
-    line?.remove();
-    card = line = void 0;
+    line2?.remove();
+    card = line2 = void 0;
     drawn = "";
   }
   return {
@@ -117,14 +117,14 @@ function createNewVersionView(options) {
       drawn = key2;
       if (!next)
         return;
-      line = document.createElement("div");
-      line.className = "account-new-version";
-      line.append(...content(next));
+      line2 = document.createElement("div");
+      line2.className = "account-new-version";
+      line2.append(...content(next));
       const feedback = panel.querySelector("#account-feedback-bar");
       if (feedback)
-        feedback.before(line);
+        feedback.before(line2);
       else
-        panel.append(line);
+        panel.append(line2);
       if (seen() === next.version)
         return;
       card = document.createElement("div");
@@ -151,8 +151,12 @@ function createNewVersionView(options) {
 
 // ../../packages/kit-core/dist/promo.js
 var ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 var PROMO_VIEW_PLACEMENT = "view_opened";
 var PROMO_WELCOME_PLACEMENT = "first_open";
+function promoIcon(item) {
+  return item.imageRatio === "1:1" && item.image && DATA_IMAGE.test(item.image) ? item.image : void 0;
+}
 function attributedUrl(item) {
   try {
     const url = new URL(item.url);
@@ -239,6 +243,9 @@ var RULES = [
   ["\u4F4F\u5740", /(?<![0-9A-Za-z])\d{1,5} (?:[NSEW]\.? )?[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2} (?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct)\b\.?(?:,? (?:Apt|Suite|Unit|#)\.? ?\w{1,6})?(?:, [A-Z][A-Za-z ]{1,25}, [A-Z]{2} \d{5})?/g],
   ["\u4F4F\u5740", /(?<![A-Za-z])P\.? ?O\.? Box \d{1,6}/gi]
 ];
+
+// ../../packages/kit-core/dist/paper.js
+var CITATIONS = new RegExp(`${/\[\d[\d\s,，、–—~-]*\]|［\d[\d\s,，、–—~-]*］|〔\d[\d\s,，、–—~-]*〕/.source}`, "gu");
 
 // ../../packages/kit-core/dist/index.js
 var DAY_MS = 24 * 60 * 60 * 1e3;
@@ -1006,7 +1013,7 @@ function createPhoneSignIn({ t, applyI18n, locale }, api, onSignedIn, magicLinkM
     if (reason === "rateLimited")
       retryAt = Date.now() + 6e4;
     message = {
-      key: reason === "rateLimited" ? "phoneRateLimited" : reason === "unavailable" ? "phoneSignInUnavailable" : reason === "orderNotFound" ? "wechatTxNotFound" : reason === "orderAlreadyLinked" ? "wechatTxAlreadyLinked" : reason === "notPro" ? appleMode ? "applePhoneNotPro" : "phoneNotPro" : isVerify ? "phoneCodeInvalid" : "phoneInvalid",
+      key: reason === "rateLimited" ? "phoneRateLimited" : reason === "unavailable" ? isVerify ? "phoneSignInUnfinished" : "phoneSignInUnavailable" : reason === "orderNotFound" ? "wechatTxNotFound" : reason === "orderAlreadyLinked" ? "wechatTxAlreadyLinked" : reason === "notPro" ? appleMode ? "applePhoneNotPro" : "phoneNotPro" : isVerify ? "phoneCodeInvalid" : "phoneInvalid",
       state: reason === "notPro" ? "info" : "error"
     };
   }
@@ -1447,7 +1454,9 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
       switchBtn.disabled = refreshing;
       if (offerSwitch) {
         const targetPrice = isCard ? ui.tLocale ? ui.tLocale("zh", "proPriceTag") : "" : ui.tLocale ? ui.tLocale("en", "proPriceTag") : formatUsd(ui.cardAmountCents, "en-US");
-        switchBtn.textContent = t(isCard ? "wechatPaySwitchToQr" : "wechatPaySwitchToCard", { price: targetPrice });
+        const zh = locale() === "zh";
+        const price = String(targetPrice).replace(/\/ (?:year|年)$/, zh ? "/ \u5E74" : "/ year").replace(/\/ (?:month|月)$/, zh ? "/ \u6708" : "/ month");
+        switchBtn.textContent = t(isCard ? "wechatPaySwitchToQr" : "wechatPaySwitchToCard", { price });
       }
     }
     if (current.mode === "card") {
@@ -1716,9 +1725,79 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
   };
 }
 
+// ../../packages/kit-web/dist/notehandoff.js
+var NOTE_HANDOFF_APP = "noterecall";
+var NOTE_HANDOFF_PARTS = [
+  ["#111c3d", "M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"],
+  ["#fff", "M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"],
+  ["#38bdf8", "M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"],
+  ["#2563eb", "M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"]
+];
+var line = (stroke, d) => ["path", { d, fill: "none", stroke, "stroke-width": "22", "stroke-linecap": "round" }];
+var pill = (fill, y) => ["rect", { x: "344", y, width: "104", height: "64", rx: "32", fill }];
+var INKMAP_PARTS = [
+  ["rect", { x: "16", y: "16", width: "480", height: "480", fill: "#1d4ed8" }],
+  line("#38bdf8", "M244 256C304 256 298 134 356 134"),
+  line("#34d399", "M244 256H352"),
+  line("#fbbf24", "M244 256C304 256 298 378 356 378"),
+  ["rect", { x: "64", y: "182", width: "194", height: "148", rx: "30", fill: "#fff" }],
+  ["path", { fill: "#1e3a8a", d: "M89 296V216H105L128.7 253L152 216H168V296H151V248L128.7 278L106 248V296ZM197 216H214V256H233L205.5 298L178 256H197Z" }],
+  pill("#38bdf8", "102"),
+  pill("#34d399", "224"),
+  pill("#fbbf24", "346")
+];
+function drawIcon(className, viewBox, parts) {
+  const make = (tag, attributes) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes))
+      node.setAttribute(name, value);
+    return node;
+  };
+  const svg = make("svg", { class: className, viewBox, width: "40", height: "40", "aria-hidden": "true" });
+  svg.append(...parts.map(([tag, attributes]) => make(tag, attributes)));
+  return svg;
+}
+function builtInIcon({ app, title }) {
+  if (app === NOTE_HANDOFF_APP)
+    return drawIcon("bundle-card-icon", "100 100 824 824", NOTE_HANDOFF_PARTS.map(([fill, d]) => ["path", { fill, d }]));
+  if (app === "inkmap")
+    return drawIcon("bundle-card-icon", "16 16 480 480", INKMAP_PARTS);
+  const tile = document.createElement("span");
+  tile.className = "bundle-card-icon bundle-card-letter";
+  tile.setAttribute("aria-hidden", "true");
+  tile.textContent = [...title.trim()][0]?.toUpperCase() ?? "";
+  return tile;
+}
+function productIcon(product) {
+  const src = promoIcon(product);
+  if (!src)
+    return builtInIcon(product);
+  const img = document.createElement("img");
+  img.className = "bundle-card-icon";
+  img.alt = "";
+  img.width = img.height = 40;
+  img.addEventListener("error", () => img.replaceWith(builtInIcon(product)), { once: true });
+  img.src = src;
+  return img;
+}
+function fillProductCard(card, product, tag) {
+  const span = (className, text2) => {
+    const node = document.createElement("span");
+    node.className = className;
+    node.textContent = text2;
+    return node;
+  };
+  const text = span("bundle-card-text", "");
+  const title = document.createElement("strong");
+  title.textContent = product.title;
+  text.append(span("bundle-card-tag", tag), title, span("", product.body));
+  card.classList.add("bundle-card");
+  card.replaceChildren(productIcon(product), text);
+}
+
 // ../../packages/kit-web/dist/pro.js
 var $ = (sel) => document.querySelector(sel);
-var BUNDLE_URL = { zh: "https://www.zhiyuanv.com/notehandoff.html", en: "https://www.zhiyuanv.com/en/notehandoff.html" };
+var bundlePage = (app, locale) => `https://www.zhiyuanv.com/${locale === "en" ? "en/" : ""}${app === "inkmap" ? "inkmap" : "notehandoff"}.html`;
 async function createPro(host, ui, showToast2, options = {}) {
   const { t, locale } = ui;
   const dateTag = () => ui.dateTag?.() ?? (locale() === "zh" ? "zh-CN" : "en-US");
@@ -1775,6 +1854,10 @@ async function createPro(host, ui, showToast2, options = {}) {
   const checkoutMsg = $("#checkout-msg");
   const buy = $("#buy-pro");
   const buyBundle = document.querySelector("#buy-bundle");
+  if (ui.bundleApp === "inkmap") {
+    for (const card2 of [accountBuyBundle, buyBundle])
+      card2?.querySelector(".bundle-card-icon")?.replaceWith(productIcon({ app: "inkmap", title: "", body: "" }));
+  }
   const restoreApple = document.querySelector("#restore-apple");
   const upgradeSignIn = $("#upgrade-sign-in");
   const upgradeActions = $("#upgrade-account-actions");
@@ -2188,7 +2271,7 @@ async function createPro(host, ui, showToast2, options = {}) {
   let prepared;
   let preparing;
   function prepareCardOrder(slot) {
-    if (!wechatPay || !host.orderPro || isApple || !canBuy || !licenseKnown || state.pro || locale() !== "en" || !canHoldCardForm())
+    if (!wechatPay || !host.orderPro || isApple || !canBuy || !licenseKnown || state.pro || state.item?.chosen === false || locale() !== "en" || !canHoldCardForm())
       return;
     if (preparing || wechatPay.isOpen() || phoneSignIn?.isOpen())
       return;
@@ -2498,6 +2581,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     showPaywallForm();
     card.scrollTop = 0;
   }
+  const offersOthers = () => (canBuy || ui.freeProduct?.() === true) && !isApple && !state.pro && Boolean(t("buyBundle"));
   const wantsPaywallForm = () => !hasAccess(state) && !canBuy && canSignIn && Boolean(phoneSignIn) && !signedIn();
   function showPaywallForm() {
     if (wantsPaywallForm() && !dialog.hidden && !phoneSignIn.isOpen()) {
@@ -2517,7 +2601,9 @@ async function createPro(host, ui, showToast2, options = {}) {
     const fq = !state.pro && !trial && !isApple && state.freeQuota && state.freeQuota.total > 0 ? state.freeQuota : void 0;
     const fqVars = fq ? { total: fq.total, used: fq.used, remaining: fq.remaining } : void 0;
     const fqQuiet = Boolean(ui.quietFreeUses && fq && (fq.activeAllowed || fq.remaining > 0));
-    const status = state.pro ? t("proBadge") : trial ? t("trialBadge", { days }) : isApple ? t("appleFreeBadge") : fq && !fqQuiet ? t(fq.activeAllowed ? fq.remaining > 0 ? "freeQuotaBadge" : "freeQuotaLastBadge" : fq.remaining > 0 ? "freeQuotaReadyBadge" : "freeQuotaEndedBadge", fqVars) : t("trialEnded", { days });
+    const piece = state.item && !state.item.owned ? state.item : void 0;
+    const nothingToBuy = piece?.chosen === false;
+    const status = piece ? t(state.pro ? "pieceBadge" : piece.count ? "pieceBadgeCount" : "pieceBadgeNone", { count: piece.count }) : state.pro ? t("proBadge") : trial ? t("trialBadge", { days }) : isApple ? t("appleFreeBadge") : fq && !fqQuiet ? t(fq.activeAllowed ? fq.remaining > 0 ? "freeQuotaBadge" : "freeQuotaLastBadge" : fq.remaining > 0 ? "freeQuotaReadyBadge" : "freeQuotaEndedBadge", fqVars) : t("trialEnded", { days });
     const trialDate = trial ? new Intl.DateTimeFormat(dateTag(), {
       year: "numeric",
       month: "short",
@@ -2534,7 +2620,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     accountText.textContent = state.account || t(signedIn() ? "accountConnected" : state.pro && isApple ? "proBadge" : "accountSignedOut");
     accountHeading.textContent = t(state.pro && state.needsEmailLink && canSignIn ? "bindEmailBadge" : signedIn() ? "accountHeading" : isApple && state.pro ? "appleBindAccountSub" : canBuy ? "accountSignedOutSub" : "accountSignedOutRestoreSub");
     planStatus.hidden = false;
-    planTitle.textContent = state.pro ? t("proActive") : trial ? t("trialPlan") : isApple ? t("appleFreePlan") : fq && !fqQuiet ? t(fq.activeAllowed ? fq.remaining > 0 ? "freeQuotaPlan" : "freeQuotaLastPlan" : fq.remaining > 0 ? "freeQuotaPlan" : "freeQuotaEndedBadge", fqVars) : t("trialEnded");
+    planTitle.textContent = piece ? t(state.pro ? "pieceActive" : piece.chosen ? "pieceLocked" : piece.count ? "pieceCount" : "pieceNone", { count: piece.count }) : state.pro ? t("proActive") : trial ? t("trialPlan") : isApple ? t("appleFreePlan") : fq && !fqQuiet ? t(fq.activeAllowed ? fq.remaining > 0 ? "freeQuotaPlan" : "freeQuotaLastPlan" : fq.remaining > 0 ? "freeQuotaPlan" : "freeQuotaEndedBadge", fqVars) : t("trialEnded");
     const paidUntil = state.pro && state.expiresAt !== void 0 && !state.signInAgain ? t(state.trial ? state.renews ? "proTrialChargesOn" : "proTrialEndsOn" : state.renews ? "proRenewsOn" : "proEndsOn", { date: new Intl.DateTimeFormat(dateTag(), { year: "numeric", month: "short", day: "numeric" }).format(state.expiresAt) }) : state.pro && state.expiresAt === void 0 && !state.signInAgain && typeof state.refundEligibleUntil === "number" && state.refundEligibleUntil > now ? t("proRefundWindow", { date: new Intl.DateTimeFormat(dateTag(), { year: "numeric", month: "short", day: "numeric" }).format(state.refundEligibleUntil) }) : "";
     const basePlanDetail = paidUntil ? paidUntil : state.pro ? t(state.signInAgain ? "signInAgainDetail" : "proActiveDetail") : trial ? trialEnd : isApple ? t("applePaywallNote", { price: applePrice }) : fqQuiet ? t("freeQuotaRule", fqVars) : fq ? fq.activeAllowed ? trialEnd : fq.remaining > 0 ? t("freeQuotaReadyDetail", fqVars) : t("noProOnAccount") : t("noProOnAccount");
     const bindNote = state.pro && state.needsEmailLink && canSignIn && !state.signInAgain ? t("bindEmailPlanNote") : "";
@@ -2558,19 +2644,19 @@ async function createPro(host, ui, showToast2, options = {}) {
         accountProductPage.href = productHref;
       accountProductPage.hidden = !showProductLink;
     }
-    const bundleHref = typeof ui.bundleUrl === "string" ? ui.bundleUrl : (ui.bundleUrl ?? BUNDLE_URL)[locale()];
+    const bundleHref = typeof ui.bundleUrl === "string" ? ui.bundleUrl : ui.bundleUrl?.[locale()] ?? bundlePage(ui.bundleApp, locale());
     if (accountBuyBundle)
       accountBuyBundle.href = bundleHref;
-    if (buyBundle)
+    if (buyBundle && !buyBundle.dataset.promo)
       buyBundle.href = bundleHref;
     if (accountBindEmail)
       accountBindEmail.hidden = !(canSignIn && Boolean(phoneSignIn) && state.pro && state.needsEmailLink === true);
-    accountBuy.hidden = !canBuy || state.pro;
+    accountBuy.hidden = !canBuy || state.pro || nothingToBuy;
     if (accountBuyBundle)
-      accountBuyBundle.hidden = !(canBuy && !isApple && !state.pro) || !t("buyBundle");
+      accountBuyBundle.hidden = !offersOthers();
     if (accountRestoreApple)
       accountRestoreApple.hidden = !isApple || state.pro;
-    accountPerks.hidden = !canBuy || state.pro;
+    accountPerks.hidden = !canBuy || state.pro || nothingToBuy;
     const signInKey = isApple ? state.pro ? "appleBindAccountBtn" : "appleSignInExisting" : canBuy ? "signInSecondary" : phoneSignIn ? "phoneSignIn" : "signIn";
     const paywallForm = wantsPaywallForm();
     for (const button of [signIn, upgradeSignIn])
@@ -2584,10 +2670,10 @@ async function createPro(host, ui, showToast2, options = {}) {
         disarmCancel();
       cancelRenewalBtn.hidden = !renewing;
     }
-    if (!state.pro)
+    if (!state.pro && !state.item?.count)
       refundSubmitted = false;
     if (refundOrderBtn) {
-      const refundable = !refundSubmitted && signedIn() && state.pro && state.renews !== true && typeof state.refundEligibleUntil === "number" && state.refundEligibleUntil > now && Boolean(host.refundOrder);
+      const refundable = !refundSubmitted && signedIn() && (state.pro || Boolean(state.item?.count)) && state.renews !== true && typeof state.refundEligibleUntil === "number" && state.refundEligibleUntil > now && Boolean(host.refundOrder);
       if (refundOrderBtn.hidden === refundable || !refundable || refundArmed === void 0)
         disarmRefund();
       refundOrderBtn.hidden = !refundable;
@@ -2617,7 +2703,7 @@ async function createPro(host, ui, showToast2, options = {}) {
       countOnce("free_quota_exhausted");
     trialStatus.hidden = !(trial || !fqQuiet && (Boolean(fq?.activeAllowed) || Boolean(fqReadyBanner)));
     trialStatus.textContent = trial || fq?.activeAllowed ? trialEnd : fqReadyBanner;
-    expiredMessage.hidden = accessible || Boolean(fq && !fqExhausted);
+    expiredMessage.hidden = accessible || Boolean(fq && !fqExhausted) || Boolean(piece && canBuy);
     expiredMessage.textContent = isApple ? t("applePaywallNote", { price: applePrice }) : fqExhausted ? t(topFeatures ? "paywallQuotaGone" : canBuy ? signedIn() ? "freeQuotaExpiredSignedIn" : "freeQuotaExpired" : !canSignIn ? "freeQuotaExpiredNoAccount" : signedIn() ? "freeQuotaExpiredNoPro" : "freeQuotaExpiredSignIn", fqVars) : t(canBuy ? signedIn() ? "trialExpiredSignedIn" : "trialExpired" : !canSignIn ? "trialExpiredNoAccount" : signedIn() ? "trialExpiredNoPro" : "trialExpiredSignIn");
     const opens = !state.pro && typeof state.usage?.opens === "number" && state.usage.opens > 0 ? state.usage.opens : 0;
     const edits = !state.pro && typeof state.usage?.edits === "number" && state.usage.edits > 0 ? state.usage.edits : 0;
@@ -2631,7 +2717,7 @@ async function createPro(host, ui, showToast2, options = {}) {
     }
     buy.hidden = !canBuy || state.pro;
     if (buyBundle)
-      buyBundle.hidden = !(canBuy && !isApple && !state.pro) || !t("buyBundle");
+      buyBundle.hidden = !offersOthers();
     if (restoreApple)
       restoreApple.hidden = !isApple || state.pro;
     upgradeSignIn.hidden = !canSignIn || signedIn() || paywallForm;
@@ -2709,7 +2795,7 @@ async function createPro(host, ui, showToast2, options = {}) {
       ahaBanner.hidden = false;
       host.track?.("aha_nudge_view");
     }
-    if ((wasKnown || userActivating) && !wasPro && state.pro && state.needsEmailLink && canSignIn && phoneSignIn) {
+    if ((wasKnown || userActivating) && !wasPro && state.pro && state.needsEmailLink && canSignIn && phoneSignIn && !state.item) {
       setPanel(true);
     }
     if (state.reviewPrompt)
@@ -2832,8 +2918,8 @@ async function createPro(host, ui, showToast2, options = {}) {
 }
 
 // ../../packages/kit-web/dist/markup.js
-var ACCOUNT_HTML = '    <div id="account">\n      <button id="pro" type="button" aria-expanded="false" aria-controls="account-panel" hidden>\n        <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg><span id="account-unread-dot" class="account-unread-dot" hidden></span></span>\n        <span id="account-badge"></span>\n      </button>\n      <section id="account-panel" aria-labelledby="account-heading" hidden>\n        <div class="account-identity">\n          <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg></span>\n          <div class="account-identity-meta">\n            <p id="account-text"></p>\n            <h2 id="account-heading" data-i18n="accountHeading"></h2>\n          </div>\n        </div>\n        <div class="account-plan">\n          <div id="account-plan-status" class="account-plan-status">\n            <div class="account-plan-head">\n              <span class="account-plan-dot" aria-hidden="true"></span>\n              <strong id="account-plan-title"></strong>\n            </div>\n            <p id="account-plan-detail"></p>\n            <p id="account-usage" class="account-usage" hidden></p>\n          </div>\n          <div id="account-perks" class="account-perks" hidden>\n            <div class="account-perks-head">\n              <span class="account-perks-label"><span class="pro-mini-badge">PRO</span><span data-i18n="proPerksTitle"></span></span>\n              <span class="account-perks-price" data-i18n="proPriceTag"></span>\n            </div>\n            <ul class="account-perks-list">%PERKS%\n            </ul>\n            <a id="account-product-page" class="product-showcase-link" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" data-i18n="productPageLink" hidden></a>\n          </div>\n        </div>\n        <div class="account-primary">\n          <button id="account-bind-email" class="buy" type="button" data-i18n="bindEmailBtn" hidden></button>\n          <button id="account-buy" class="buy" type="button" data-i18n="buyPro" hidden></button>\n          <button id="account-restore-apple" class="account-menu-item" type="button" data-i18n="restoreApple" hidden></button>\n          <button id="account-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n          <a id="account-buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/notehandoff.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="100 100 824 824" width="40" height="40" aria-hidden="true"><path fill="#111c3d" d="M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"/><path fill="#fff" d="M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"/><path fill="#38bdf8" d="M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"/><path fill="#2563eb" d="M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"/></svg>\n        <span class="bundle-card-text"><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n        <span class="bundle-card-tag" data-i18n="bundleTag"></span>\n        <span class="bundle-card-cta" data-i18n="bundleCta"></span>\n      </a>\n        </div>\n        <div id="account-feedback-bar" class="account-feedback-bar" hidden>\n          <button id="account-feedback-btn" class="account-menu-item account-feedback-btn" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.8A1.3 1.3 0 0 1 3.8 2.5h8.4a1.3 1.3 0 0 1 1.3 1.3v5.6a1.3 1.3 0 0 1-1.3 1.3H6.4l-3.1 2.5v-2.5H3.8a1.3 1.3 0 0 1-1.3-1.3Z"/></svg><span data-i18n="feedbackMenu"></span><span id="account-feedback-unread" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <div id="account-actions" class="account-actions" hidden>\n          <button id="switch-account" class="account-menu-item" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2.5 13.5 5 11 7.5"/><path d="M2.5 5h11"/><path d="M5 13.5 2.5 11 5 8.5"/><path d="M13.5 11h-11"/></svg><span data-i18n="switchAccount"></span></button>\n          <button id="cancel-renewal" class="account-menu-item" type="button" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8 11.8 4.2"/></svg><span id="cancel-renewal-text"></span></button>\n          <button id="refund-order" class="account-menu-item danger" type="button" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.4-3.5"/><path d="M3 2.5v3h3"/></svg><span id="refund-order-text"></span></button>\n          <button id="sign-out" class="account-menu-item danger" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4c0 .72.58 1.3 1.3 1.3H6"/><path d="M10.5 11 13.5 8l-3-3"/><path d="M13.5 8H6.5"/></svg><span data-i18n="signOut"></span></button>\n        </div>\n        <div id="account-phone-slot"></div>\n        <p id="account-message" class="billing-message" role="status" hidden></p>\n      </section>\n    </div>\n';
-var DIALOGS_HTML = '  <div id="upgrade" hidden>\n    <div class="upgrade-card" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">\n      <button class="upgrade-close" data-i18n-title="close">\xD7</button>\n      <div class="upgrade-head">\n        <span class="pro-pill">PRO</span>\n        <h2 id="upgrade-title" data-i18n="proTitle"></h2>\n      </div>\n      <p class="upgrade-sub" data-i18n="proSubtitle"></p>\n      <p id="trial-status" hidden></p>\n      <p id="trial-expired-message" data-i18n="trialExpired" hidden></p>\n      <p id="upgrade-usage" class="upgrade-usage" hidden></p>\n      <p class="upgrade-locked" hidden></p>\n      <p id="upgrade-account" hidden></p>\n      <ul class="upgrade-features"></ul>\n      <div class="upgrade-buy">\n        <button id="buy-pro" class="buy" type="button" data-i18n="buyPro" hidden></button>\n        <button id="upgrade-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n        <button id="restore-apple" class="link-btn" type="button" data-i18n="restoreApple" hidden></button>\n      </div>\n      <div id="upgrade-account-actions" class="account-actions" hidden>\n        <button id="upgrade-switch-account" class="link-btn" type="button" data-i18n="switchAccount"></button>\n        <button id="upgrade-sign-out" class="link-btn danger" type="button" data-i18n="signOut"></button>\n      </div>\n      <div id="upgrade-phone-slot"></div>\n      <p id="checkout-msg" class="billing-message" role="status" hidden></p>\n      <a id="buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/notehandoff.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="100 100 824 824" width="40" height="40" aria-hidden="true"><path fill="#111c3d" d="M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"/><path fill="#fff" d="M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"/><path fill="#38bdf8" d="M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"/><path fill="#2563eb" d="M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"/></svg>\n        <span class="bundle-card-text"><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n        <span class="bundle-card-tag" data-i18n="bundleTag"></span>\n        <span class="bundle-card-cta" data-i18n="bundleCta"></span>\n      </a>\n      <div id="upgrade-fallback-wrap" class="upgrade-fallback-wrap" hidden>\n        <button id="upgrade-fallback-btn" type="button" class="link-btn upgrade-fallback-link"></button>\n      </div>\n      <div id="upgrade-feedback-wrap" class="upgrade-feedback-wrap" hidden>\n        <button id="upgrade-feedback-btn" type="button" class="link-btn upgrade-feedback-link" data-i18n="paywallFeedback"></button>\n      </div>\n    </div>\n  </div>\n\n  <div id="yunfan-feedback" hidden>\n    <div class="yf-fb-card" role="dialog" aria-modal="true" aria-labelledby="yunfan-feedback-title">\n      <div class="yf-fb-head">\n        <h2 id="yunfan-feedback-title" data-i18n="feedbackTitle"></h2>\n        <div class="yf-fb-tabs" role="tablist">\n          <button id="yf-fb-tab-compose" type="button" role="tab" aria-selected="true" class="yf-fb-tab is-active" data-i18n="feedbackTabCompose"></button>\n          <button id="yf-fb-tab-mine" type="button" role="tab" aria-selected="false" class="yf-fb-tab"><span data-i18n="feedbackTabMine"></span><span id="yf-fb-mine-badge" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <button id="yf-fb-close" type="button" class="upgrade-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n      </div>\n      <form id="yf-fb-compose-pane" class="yf-fb-body">\n        <div class="yf-fb-cats" role="radiogroup">\n          <button type="button" class="yf-fb-cat is-active" data-fb-cat="bug" data-i18n="feedbackCatBug"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="feature" data-i18n="feedbackCatFeature"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="billing" data-i18n="feedbackCatBilling"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="ux" data-i18n="feedbackCatUx"></button>\n        </div>\n        <div id="yf-fb-dropzone" class="yf-fb-dropzone">\n          <textarea id="yf-fb-content" rows="4" maxlength="4000" data-i18n-placeholder="feedbackPlaceholder"></textarea>\n          <div class="yf-fb-media-bar">\n            <div id="yf-fb-thumbs" class="yf-fb-thumbs"></div>\n            <button id="yf-fb-add-img" type="button" class="yf-fb-add-img"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><circle cx="5.6" cy="6" r="1.1"/><path d="m2.5 11.5 3.4-3.2 2.6 2.4 2.1-1.9 2.9 2.7"/></svg><span data-i18n="feedbackAddImage"></span></button>\n            <input id="yf-fb-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n          </div>\n        </div>\n        <div id="yf-fb-contact-field" class="yf-fb-field">\n          <label for="yf-fb-contact" data-i18n="feedbackContactLabel"></label>\n          <input id="yf-fb-contact" type="text" maxlength="200" data-i18n-placeholder="feedbackContactPlaceholder">\n        </div>\n        <p id="yf-fb-contact-signed" class="yf-fb-note" hidden></p>\n        <p class="yf-fb-note" data-i18n="feedbackEnvNote"></p>\n        <p id="yf-fb-status" class="billing-message" role="status" hidden></p>\n        <button id="yf-fb-submit" type="submit" class="buy" data-i18n="feedbackSubmit"></button>\n      </form>\n      <div id="yf-fb-mine-pane" class="yf-fb-body" hidden>\n        <div id="yf-fb-mine-list" class="yf-fb-list"></div>\n        <div id="yf-fb-thread-view" class="yf-fb-thread-view" hidden>\n          <button id="yf-fb-back" type="button" class="link-btn yf-fb-back" data-i18n="feedbackBackToList"></button>\n          <div id="yf-fb-thread-msgs" class="yf-fb-msgs"></div>\n          <form id="yf-fb-reply-form" class="yf-fb-reply-form">\n            <textarea id="yf-fb-reply-text" rows="2" maxlength="4000" data-i18n-placeholder="feedbackReplyPlaceholder"></textarea>\n            <div class="yf-fb-media-bar">\n              <div id="yf-fb-reply-thumbs" class="yf-fb-thumbs"></div>\n              <button id="yf-fb-reply-add-img" type="button" class="yf-fb-add-img"><span data-i18n="feedbackAddImage"></span></button>\n              <input id="yf-fb-reply-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n              <button id="yf-fb-reply-submit" type="submit" class="buy yf-fb-reply-btn" data-i18n="feedbackReplySend"></button>\n            </div>\n            <p id="yf-fb-reply-status" class="billing-message" role="status" hidden></p>\n          </form>\n        </div>\n      </div>\n    </div>\n    <div id="yf-fb-zoom" class="yf-fb-zoom" hidden>\n      <img id="yf-fb-zoom-img" alt="">\n    </div>\n  </div>\n\n  <aside id="yunfan-review-banner" class="yf-review-banner" role="status" hidden>\n    <span class="yf-review-ask" data-i18n="reviewBannerAsk"></span>\n    <div class="yf-review-actions">\n      <button id="yf-rev-good" type="button" class="yf-rev-btn yf-rev-btn--good" data-i18n="reviewBannerGood"></button>\n      <button id="yf-rev-feedback" type="button" class="yf-rev-btn" data-i18n="reviewBannerFeedback"></button>\n      <button id="yf-rev-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <aside id="yunfan-aha-nudge" class="yf-review-banner yf-aha-nudge" role="status" hidden>\n    <span id="yf-aha-text" class="yf-review-ask"></span>\n    <div class="yf-review-actions">\n      <button id="yf-aha-buy" type="button" class="yf-rev-btn yf-rev-btn--good"></button>\n      <button id="yf-aha-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <template id="phone-sign-in-template">\n    <form class="phone-sign-in" aria-labelledby="phone-sign-in-title">\n      <div class="phone-sign-in-head">\n        <div class="phone-sign-in-brand">\n          <span class="phone-sign-in-badge" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="2"/><path d="m2.5 4.4 5.5 4 5.5-4"/></svg>\n          </span>\n          <div>\n            <h3 id="phone-sign-in-title" data-i18n="phoneSignIn"></h3>\n            <p class="phone-sign-in-sub" data-i18n="phoneSignInSub"></p>\n          </div>\n        </div>\n        <button id="cancel-phone-sign-in" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-phone" data-i18n="phoneNumber"></label>\n        <div class="phone-code-row phone-email-row">\n          <svg class="phone-input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.8"/><path d="m2.4 4.2 5.6 4.2 5.6-4.2"/></svg>\n          <input id="sign-in-phone" type="text" inputmode="email" autocomplete="email" maxlength="254" required data-i18n-placeholder="phonePlaceholder">\n          <button id="send-phone-code" type="button"></button>\n        </div>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-code" data-i18n="phoneCode"></label>\n        <input id="sign-in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required data-i18n-placeholder="phoneCodePlaceholder">\n      </div>\n      <div id="wechat-tx-field" class="phone-field" hidden>\n        <label for="sign-in-wechat-tx" data-i18n="wechatTxLabel"></label>\n        <input id="sign-in-wechat-tx" type="text" autocomplete="off" maxlength="64" data-i18n-placeholder="wechatTxPlaceholder">\n      </div>\n      <p id="phone-sign-in-status" class="billing-message" role="status" aria-live="polite" hidden></p>\n      <button class="buy" type="submit" data-i18n="phoneVerifySubmit"></button>\n      <button id="toggle-wechat-tx" type="button" class="link-btn phone-wechat-tx-toggle" data-i18n="wechatTxToggle" hidden></button>\n      <p class="phone-sign-in-hint" data-i18n="phoneSignInHint"></p>\n    </form>\n  </template>\n\n  <template id="wechat-pay-template">\n    <section class="wechat-pay" aria-labelledby="wechat-pay-title">\n      <div class="wechat-pay-head">\n        <div class="wechat-pay-brand">\n          <span class="wechat-pay-icon" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 1.8 3.2 4.6v4.9c0 4.4 2.9 7.8 6.8 8.7 3.9-.9 6.8-4.3 6.8-8.7V4.6L10 1.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.2 10.1 2 2 3.8-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>\n          </span>\n          <div>\n            <h3 id="wechat-pay-title" data-i18n="wechatPayTitle"></h3>\n            <p class="wechat-pay-sub" data-i18n="wechatPaySub"></p>\n          </div>\n        </div>\n        <button id="close-wechat-pay" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="wechat-pay-meta">\n        <div class="wechat-pay-meta-info">\n          <span class="wechat-pay-product"><span class="pro-mini-badge">PRO</span><span data-i18n="wechatPayProduct"></span></span>\n          <span id="wechat-pay-account" class="wechat-pay-account" hidden></span>\n        </div>\n        <strong id="wechat-pay-amount" class="wechat-pay-amount"></strong>\n      </div>\n      <div id="wechat-pay-stage" class="wechat-pay-stage">\n        <img id="wechat-pay-qr" width="168" height="168" alt="WeChat Pay QR code">\n        <div id="wechat-pay-expired" class="wechat-pay-expired" hidden>\n          <span data-i18n="wechatPayExpired"></span>\n          <button id="refresh-wechat-pay" type="button" class="wechat-refresh-btn" data-i18n="wechatPayRefresh"></button>\n        </div>\n      </div>\n      <div id="card-pay-stage" class="card-pay-stage" hidden>\n        <p id="card-pay-loading" class="card-pay-loading" role="status" hidden></p>\n        <div id="card-pay-form" class="card-pay-form"></div>\n        <button id="card-pay-btn" type="button" class="buy" data-i18n="cardPayBtn"></button>\n      </div>\n      <div class="wechat-pay-status">\n        <span class="wechat-pay-dot" aria-hidden="true"></span>\n        <span id="wechat-pay-expires"></span>\n      </div>\n      <p class="wechat-pay-note" data-i18n="wechatPayNote"></p>\n      <button id="wechat-pay-switch" type="button" class="link-btn wechat-pay-switch" hidden></button>\n      <button id="wechat-pay-sign-in" type="button" class="link-btn wechat-pay-sign-in" data-i18n="wechatPayExistingSignIn" hidden></button>\n    </section>\n  </template>';
+var ACCOUNT_HTML = '    <div id="account">\n      <button id="pro" type="button" aria-expanded="false" aria-controls="account-panel" hidden>\n        <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg><span id="account-unread-dot" class="account-unread-dot" hidden></span></span>\n        <span id="account-badge"></span>\n      </button>\n      <section id="account-panel" aria-labelledby="account-heading" hidden>\n        <div class="account-identity">\n          <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg></span>\n          <div class="account-identity-meta">\n            <p id="account-text"></p>\n            <h2 id="account-heading" data-i18n="accountHeading"></h2>\n          </div>\n        </div>\n        <div class="account-plan">\n          <div id="account-plan-status" class="account-plan-status">\n            <div class="account-plan-head">\n              <span class="account-plan-dot" aria-hidden="true"></span>\n              <strong id="account-plan-title"></strong>\n            </div>\n            <p id="account-plan-detail"></p>\n            <p id="account-usage" class="account-usage" hidden></p>\n          </div>\n          <div id="account-perks" class="account-perks" hidden>\n            <div class="account-perks-head">\n              <span class="account-perks-label"><span class="pro-mini-badge">PRO</span><span data-i18n="proPerksTitle"></span></span>\n              <span class="account-perks-price" data-i18n="proPriceTag"></span>\n            </div>\n            <ul class="account-perks-list">%PERKS%\n            </ul>\n            <a id="account-product-page" class="product-showcase-link" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" data-i18n="productPageLink" hidden></a>\n          </div>\n        </div>\n        <div class="account-primary">\n          <button id="account-bind-email" class="buy" type="button" data-i18n="bindEmailBtn" hidden></button>\n          <button id="account-buy" class="buy" type="button" data-i18n="buyPro" hidden></button>\n          <button id="account-restore-apple" class="account-menu-item" type="button" data-i18n="restoreApple" hidden></button>\n          <button id="account-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n          <a id="account-buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/notehandoff.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="100 100 824 824" width="40" height="40" aria-hidden="true"><path fill="#111c3d" d="M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"/><path fill="#fff" d="M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"/><path fill="#38bdf8" d="M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"/><path fill="#2563eb" d="M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"/></svg>\n        <span class="bundle-card-text"><span class="bundle-card-tag" data-i18n="bundleTag"></span><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n      </a>\n        </div>\n        <div id="account-feedback-bar" class="account-feedback-bar" hidden>\n          <button id="account-feedback-btn" class="account-menu-item account-feedback-btn" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.8A1.3 1.3 0 0 1 3.8 2.5h8.4a1.3 1.3 0 0 1 1.3 1.3v5.6a1.3 1.3 0 0 1-1.3 1.3H6.4l-3.1 2.5v-2.5H3.8a1.3 1.3 0 0 1-1.3-1.3Z"/></svg><span data-i18n="feedbackMenu"></span><span id="account-feedback-unread" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <div id="account-actions" class="account-actions" hidden>\n          <button id="switch-account" class="account-menu-item" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2.5 13.5 5 11 7.5"/><path d="M2.5 5h11"/><path d="M5 13.5 2.5 11 5 8.5"/><path d="M13.5 11h-11"/></svg><span data-i18n="switchAccount"></span></button>\n          <button id="cancel-renewal" class="account-menu-item" type="button" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8 11.8 4.2"/></svg><span id="cancel-renewal-text"></span></button>\n          <button id="refund-order" class="account-menu-item danger" type="button" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.4-3.5"/><path d="M3 2.5v3h3"/></svg><span id="refund-order-text"></span></button>\n          <button id="sign-out" class="account-menu-item danger" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4c0 .72.58 1.3 1.3 1.3H6"/><path d="M10.5 11 13.5 8l-3-3"/><path d="M13.5 8H6.5"/></svg><span data-i18n="signOut"></span></button>\n        </div>\n        <div id="account-phone-slot"></div>\n        <p id="account-message" class="billing-message" role="status" hidden></p>\n      </section>\n    </div>\n';
+var DIALOGS_HTML = '  <div id="upgrade" hidden>\n    <div class="upgrade-card" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">\n      <button class="upgrade-close" data-i18n-title="close">\xD7</button>\n      <div class="upgrade-head">\n        <span class="pro-pill">PRO</span>\n        <h2 id="upgrade-title" data-i18n="proTitle"></h2>\n      </div>\n      <p class="upgrade-sub" data-i18n="proSubtitle"></p>\n      <p id="trial-status" hidden></p>\n      <p id="trial-expired-message" data-i18n="trialExpired" hidden></p>\n      <p id="upgrade-usage" class="upgrade-usage" hidden></p>\n      <p class="upgrade-locked" hidden></p>\n      <p id="upgrade-account" hidden></p>\n      <ul class="upgrade-features"></ul>\n      <div class="upgrade-buy">\n        <button id="buy-pro" class="buy" type="button" data-i18n="buyPro" hidden></button>\n        <button id="upgrade-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n        <button id="restore-apple" class="link-btn" type="button" data-i18n="restoreApple" hidden></button>\n      </div>\n      <div id="upgrade-account-actions" class="account-actions" hidden>\n        <button id="upgrade-switch-account" class="link-btn" type="button" data-i18n="switchAccount"></button>\n        <button id="upgrade-sign-out" class="link-btn danger" type="button" data-i18n="signOut"></button>\n      </div>\n      <div id="upgrade-phone-slot"></div>\n      <p id="checkout-msg" class="billing-message" role="status" hidden></p>\n      <a id="buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/notehandoff.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="100 100 824 824" width="40" height="40" aria-hidden="true"><path fill="#111c3d" d="M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"/><path fill="#fff" d="M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"/><path fill="#38bdf8" d="M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"/><path fill="#2563eb" d="M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"/></svg>\n        <span class="bundle-card-text"><span class="bundle-card-tag" data-i18n="bundleTag"></span><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n      </a>\n      <div id="upgrade-fallback-wrap" class="upgrade-fallback-wrap" hidden>\n        <button id="upgrade-fallback-btn" type="button" class="link-btn upgrade-fallback-link"></button>\n      </div>\n      <div id="upgrade-feedback-wrap" class="upgrade-feedback-wrap" hidden>\n        <button id="upgrade-feedback-btn" type="button" class="link-btn upgrade-feedback-link" data-i18n="paywallFeedback"></button>\n      </div>\n    </div>\n  </div>\n\n  <div id="yunfan-feedback" hidden>\n    <div class="yf-fb-card" role="dialog" aria-modal="true" aria-labelledby="yunfan-feedback-title">\n      <div class="yf-fb-head">\n        <h2 id="yunfan-feedback-title" data-i18n="feedbackTitle"></h2>\n        <div class="yf-fb-tabs" role="tablist">\n          <button id="yf-fb-tab-compose" type="button" role="tab" aria-selected="true" class="yf-fb-tab is-active" data-i18n="feedbackTabCompose"></button>\n          <button id="yf-fb-tab-mine" type="button" role="tab" aria-selected="false" class="yf-fb-tab"><span data-i18n="feedbackTabMine"></span><span id="yf-fb-mine-badge" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <button id="yf-fb-close" type="button" class="upgrade-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n      </div>\n      <form id="yf-fb-compose-pane" class="yf-fb-body">\n        <div class="yf-fb-cats" role="radiogroup">\n          <button type="button" class="yf-fb-cat is-active" data-fb-cat="bug" data-i18n="feedbackCatBug"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="feature" data-i18n="feedbackCatFeature"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="billing" data-i18n="feedbackCatBilling"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="ux" data-i18n="feedbackCatUx"></button>\n        </div>\n        <div id="yf-fb-dropzone" class="yf-fb-dropzone">\n          <textarea id="yf-fb-content" rows="4" maxlength="4000" data-i18n-placeholder="feedbackPlaceholder"></textarea>\n          <div class="yf-fb-media-bar">\n            <div id="yf-fb-thumbs" class="yf-fb-thumbs"></div>\n            <button id="yf-fb-add-img" type="button" class="yf-fb-add-img"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><circle cx="5.6" cy="6" r="1.1"/><path d="m2.5 11.5 3.4-3.2 2.6 2.4 2.1-1.9 2.9 2.7"/></svg><span data-i18n="feedbackAddImage"></span></button>\n            <input id="yf-fb-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n          </div>\n        </div>\n        <div id="yf-fb-contact-field" class="yf-fb-field">\n          <label for="yf-fb-contact" data-i18n="feedbackContactLabel"></label>\n          <input id="yf-fb-contact" type="text" maxlength="200" data-i18n-placeholder="feedbackContactPlaceholder">\n        </div>\n        <p id="yf-fb-contact-signed" class="yf-fb-note" hidden></p>\n        <p class="yf-fb-note" data-i18n="feedbackEnvNote"></p>\n        <p id="yf-fb-status" class="billing-message" role="status" hidden></p>\n        <button id="yf-fb-submit" type="submit" class="buy" data-i18n="feedbackSubmit"></button>\n      </form>\n      <div id="yf-fb-mine-pane" class="yf-fb-body" hidden>\n        <div id="yf-fb-mine-list" class="yf-fb-list"></div>\n        <div id="yf-fb-thread-view" class="yf-fb-thread-view" hidden>\n          <button id="yf-fb-back" type="button" class="link-btn yf-fb-back" data-i18n="feedbackBackToList"></button>\n          <div id="yf-fb-thread-msgs" class="yf-fb-msgs"></div>\n          <form id="yf-fb-reply-form" class="yf-fb-reply-form">\n            <textarea id="yf-fb-reply-text" rows="2" maxlength="4000" data-i18n-placeholder="feedbackReplyPlaceholder"></textarea>\n            <div class="yf-fb-media-bar">\n              <div id="yf-fb-reply-thumbs" class="yf-fb-thumbs"></div>\n              <button id="yf-fb-reply-add-img" type="button" class="yf-fb-add-img"><span data-i18n="feedbackAddImage"></span></button>\n              <input id="yf-fb-reply-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n              <button id="yf-fb-reply-submit" type="submit" class="buy yf-fb-reply-btn" data-i18n="feedbackReplySend"></button>\n            </div>\n            <p id="yf-fb-reply-status" class="billing-message" role="status" hidden></p>\n          </form>\n        </div>\n      </div>\n    </div>\n    <div id="yf-fb-zoom" class="yf-fb-zoom" hidden>\n      <img id="yf-fb-zoom-img" alt="">\n    </div>\n  </div>\n\n  <aside id="yunfan-review-banner" class="yf-review-banner" role="status" hidden>\n    <span class="yf-review-ask" data-i18n="reviewBannerAsk"></span>\n    <div class="yf-review-actions">\n      <button id="yf-rev-good" type="button" class="yf-rev-btn yf-rev-btn--good" data-i18n="reviewBannerGood"></button>\n      <button id="yf-rev-feedback" type="button" class="yf-rev-btn" data-i18n="reviewBannerFeedback"></button>\n      <button id="yf-rev-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <aside id="yunfan-aha-nudge" class="yf-review-banner yf-aha-nudge" role="status" hidden>\n    <span id="yf-aha-text" class="yf-review-ask"></span>\n    <div class="yf-review-actions">\n      <button id="yf-aha-buy" type="button" class="yf-rev-btn yf-rev-btn--good"></button>\n      <button id="yf-aha-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <template id="phone-sign-in-template">\n    <form class="phone-sign-in" aria-labelledby="phone-sign-in-title">\n      <div class="phone-sign-in-head">\n        <div class="phone-sign-in-brand">\n          <span class="phone-sign-in-badge" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="2"/><path d="m2.5 4.4 5.5 4 5.5-4"/></svg>\n          </span>\n          <div>\n            <h3 id="phone-sign-in-title" data-i18n="phoneSignIn"></h3>\n            <p class="phone-sign-in-sub" data-i18n="phoneSignInSub"></p>\n          </div>\n        </div>\n        <button id="cancel-phone-sign-in" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-phone" data-i18n="phoneNumber"></label>\n        <div class="phone-code-row phone-email-row">\n          <svg class="phone-input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.8"/><path d="m2.4 4.2 5.6 4.2 5.6-4.2"/></svg>\n          <input id="sign-in-phone" type="text" inputmode="email" autocomplete="email" maxlength="254" required data-i18n-placeholder="phonePlaceholder">\n          <button id="send-phone-code" type="button"></button>\n        </div>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-code" data-i18n="phoneCode"></label>\n        <input id="sign-in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required data-i18n-placeholder="phoneCodePlaceholder">\n      </div>\n      <div id="wechat-tx-field" class="phone-field" hidden>\n        <label for="sign-in-wechat-tx" data-i18n="wechatTxLabel"></label>\n        <input id="sign-in-wechat-tx" type="text" autocomplete="off" maxlength="64" data-i18n-placeholder="wechatTxPlaceholder">\n      </div>\n      <p id="phone-sign-in-status" class="billing-message" role="status" aria-live="polite" hidden></p>\n      <button class="buy" type="submit" data-i18n="phoneVerifySubmit"></button>\n      <button id="toggle-wechat-tx" type="button" class="link-btn phone-wechat-tx-toggle" data-i18n="wechatTxToggle" hidden></button>\n      <p class="phone-sign-in-hint" data-i18n="phoneSignInHint"></p>\n    </form>\n  </template>\n\n  <template id="wechat-pay-template">\n    <section class="wechat-pay" aria-labelledby="wechat-pay-title">\n      <div class="wechat-pay-head">\n        <div class="wechat-pay-brand">\n          <span class="wechat-pay-icon" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 1.8 3.2 4.6v4.9c0 4.4 2.9 7.8 6.8 8.7 3.9-.9 6.8-4.3 6.8-8.7V4.6L10 1.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.2 10.1 2 2 3.8-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>\n          </span>\n          <div>\n            <h3 id="wechat-pay-title" data-i18n="wechatPayTitle"></h3>\n            <p class="wechat-pay-sub" data-i18n="wechatPaySub"></p>\n          </div>\n        </div>\n        <button id="close-wechat-pay" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="wechat-pay-meta">\n        <div class="wechat-pay-meta-info">\n          <span class="wechat-pay-product"><span class="pro-mini-badge">PRO</span><span data-i18n="wechatPayProduct"></span></span>\n          <span id="wechat-pay-account" class="wechat-pay-account" hidden></span>\n        </div>\n        <strong id="wechat-pay-amount" class="wechat-pay-amount"></strong>\n      </div>\n      <div id="wechat-pay-stage" class="wechat-pay-stage">\n        <img id="wechat-pay-qr" width="168" height="168" alt="WeChat Pay QR code">\n        <div id="wechat-pay-expired" class="wechat-pay-expired" hidden>\n          <span data-i18n="wechatPayExpired"></span>\n          <button id="refresh-wechat-pay" type="button" class="wechat-refresh-btn" data-i18n="wechatPayRefresh"></button>\n        </div>\n      </div>\n      <div id="card-pay-stage" class="card-pay-stage" hidden>\n        <p id="card-pay-loading" class="card-pay-loading" role="status" hidden></p>\n        <div id="card-pay-form" class="card-pay-form"></div>\n        <button id="card-pay-btn" type="button" class="buy" data-i18n="cardPayBtn"></button>\n      </div>\n      <div class="wechat-pay-status">\n        <span class="wechat-pay-dot" aria-hidden="true"></span>\n        <span id="wechat-pay-expires"></span>\n      </div>\n      <p class="wechat-pay-note" data-i18n="wechatPayNote"></p>\n      <button id="wechat-pay-switch" type="button" class="link-btn wechat-pay-switch" hidden></button>\n      <button id="wechat-pay-sign-in" type="button" class="link-btn wechat-pay-sign-in" data-i18n="wechatPayExistingSignIn" hidden></button>\n    </section>\n  </template>';
 function nodesAfter(parent, before) {
   const nodes = [];
   for (let node = before ? before.nextSibling : parent.firstChild; node; node = node.nextSibling)
@@ -2866,10 +2952,9 @@ var TEMPLATES = {
     "accountSync": "\u9A8C\u8BC1\u90AE\u7BB1\u540E\u81EA\u52A8\u540C\u6B65 Pro \u6743\u76CA\uFF08\u90AE\u4EF6\u5185\u9644\u4E13\u5C5E\u5F00\u901A\u901A\u9053\uFF09",
     "accountTitle": "%APP% \u8D26\u53F7",
     "accountUnavailable": "\u6B64\u9762\u677F\u6682\u4E0D\u652F\u6301\u8FDE\u63A5\u8D26\u53F7\u3002",
-    "buyBundle": "\u7A0B\u5E8F\u5458\u7684AI\u7B14\u8BB0 \xB7 \u514D\u8D39\u4F7F\u7528 NoteHandoff \u2192",
-    "bundleTitle": "\u7A0B\u5E8F\u5458\u7684AI\u7B14\u8BB0 \xB7 NoteHandoff",
-    "bundleBody": "\u8BB0\u4E0B\u6765\uFF0C\u95EE\u5F97\u5230\uFF0C\u8FD8\u80FD\u4EA4\u7ED9 Agent \u53BB\u505A",
-    "bundleCta": "\u514D\u8D39\u4F7F\u7528 NoteHandoff",
+    "buyBundle": "\u4E0D\u6253\u65AD\u601D\u8DEF\u7684AI\u7B14\u8BB0 \xB7 \u514D\u8D39\u4F7F\u7528 NoteHandoff \u2192",
+    "bundleTitle": "\u4E0D\u6253\u65AD\u601D\u8DEF\u7684AI\u7B14\u8BB0 \xB7 NoteHandoff",
+    "bundleBody": "\u968F\u624B\u8BB0\u4E0B\u60F3\u6CD5\u3001\u65B9\u6848\u548C\u5F85\u529E\uFF0CAI \u81EA\u52A8\u5F52\u7C7B\uFF1B\u63D0\u95EE\u6309\u539F\u8BDD\u9010\u53E5\u6807\u660E\u51FA\u5904\u548C\u65E5\u671F\uFF1B\u5F85\u529E\u76F4\u63A5\u4EA4\u7ED9 AI",
     "bundleTag": "\u63A8\u5E7F",
     "productPageLink": "\u{1F310} \u67E5\u770B %APP% \u5B98\u7F51\u5B8C\u6574\u529F\u80FD\u6F14\u793A\u4E0E\u5BA2\u6237\u7AEF\u4E0B\u8F7D\xA0\u2192",
     "buyPro": "\u5F00\u901A Pro\uFF08%PRICE%%PER%%TRIAL_OFFER%\uFF09",
@@ -2918,6 +3003,7 @@ var TEMPLATES = {
     "phoneSignInSub": "\u9996\u6B21\u9A8C\u8BC1\u81EA\u52A8\u6CE8\u518C\uFF0C\u65E0\u9700\u5BC6\u7801",
     "phoneSignInSubMagic": "\u53D1\u9001\u90AE\u4EF6\u540E\u70B9\u51FB\u90AE\u4EF6\u5185\u6309\u94AE\u5373\u53EF\u5F00\u901A\u6216\u540C\u6B65 Pro\uFF0C\u65E0\u9700\u5BC6\u7801",
     "phoneSignInUnavailable": "\u90AE\u4EF6\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
+    "phoneSignInUnfinished": "\u767B\u5F55\u6CA1\u6709\u5B8C\u6210\uFF0C\u8BF7\u91CD\u65B0\u83B7\u53D6\u9A8C\u8BC1\u7801\u518D\u8BD5\u3002",
     "phoneVerifyAndPay": "\u9A8C\u8BC1\u5E76\u7EE7\u7EED\uFF08%PRICE%%PER%\uFF09",
     "phoneVerifySubmit": "\u9A8C\u8BC1\u5E76\u767B\u5F55",
     "proActive": "Pro \u4F1A\u5458",
@@ -3077,10 +3163,9 @@ var TEMPLATES = {
     "accountSync": "Sign in with email to sync Pro access (verification email includes a one-click upgrade link).",
     "accountTitle": "%APP% account",
     "accountUnavailable": "Account connection is not available in this panel.",
-    "buyBundle": "AI Notes for Developers \xB7 Use NoteHandoff free \u2192",
-    "bundleTitle": "AI Notes for Developers \xB7 NoteHandoff",
-    "bundleBody": "Write it down, ask for it later, hand it off to an Agent.",
-    "bundleCta": "Use NoteHandoff free",
+    "buyBundle": "AI Notes for Focus \xB7 Use NoteHandoff free \u2192",
+    "bundleTitle": "AI Notes for Focus \xB7 NoteHandoff",
+    "bundleBody": "Jot down ideas, plans and to-dos; AI files them. Answers quote your own words with source and date. Hand to-dos to AI.",
     "bundleTag": "Promoted",
     "productPageLink": "\u{1F310} Explore %APP% official showcase, docs & downloads\xA0\u2192",
     "buyPro": "Subscribe (%PRICE%%PER%%TRIAL_OFFER%)",
@@ -3129,6 +3214,7 @@ var TEMPLATES = {
     "phoneSignInSub": "New emails register automatically \u2014 no password needed",
     "phoneSignInSubMagic": "Click the link in the email to activate or sync Pro \u2014 no password needed",
     "phoneSignInUnavailable": "Email verification is temporarily unavailable. Try again shortly.",
+    "phoneSignInUnfinished": "Sign-in didn't finish. Get a new code and try again.",
     "phoneVerifyAndPay": "Verify & Continue (%PRICE%%PER%)",
     "phoneVerifySubmit": "Verify & Sign in",
     "proActive": "Pro member",
@@ -3411,6 +3497,106 @@ var PASS_TEMPLATES = {
     proEndsOn: "Access until {date} \xB7 does not renew"
   }
 };
+var PIECE_TEMPLATES = {
+  zh: {
+    accountSignedOutSub: "\u6309\u7BC7\u4ED8\u8D39 \xB7 \u6362\u7535\u8111\u767B\u5F55\u540C\u4E00\u90AE\u7BB1\u5373\u53EF\u7EE7\u7EED\u7528",
+    accountSignedOutRestoreSub: "\u9A8C\u8BC1\u90AE\u7BB1\u4EE5\u540C\u6B65\u5DF2\u4ED8\u8D39\u7684\u5185\u5BB9",
+    accountSync: "\u9A8C\u8BC1\u90AE\u7BB1\u540E\u81EA\u52A8\u540C\u6B65\u5DF2\u4ED8\u8D39\u7684\u5185\u5BB9",
+    buyPro: "\u4ED8\u6B3E\u89E3\u9501\uFF08%PRICE%\uFF09",
+    cardPayConfirming: "\u5DF2\u4ED8\u6B3E\uFF0C\u6B63\u5728\u89E3\u9501\u2026",
+    cardPaySub: "\u652F\u4ED8\u5B8C\u6210\u540E\u8FD9\u91CC\u81EA\u52A8\u89E3\u9501",
+    checkoutOpened: "\u8BF7\u5728\u5F39\u51FA\u7684\u7ED3\u8D26\u7A97\u53E3\u5B8C\u6210\u652F\u4ED8\uFF0C\u5B8C\u6210\u540E\u8FD9\u91CC\u81EA\u52A8\u89E3\u9501\u3002",
+    locked: "\u300C{feature}\u300D\u9700\u8981\u4ED8\u6B3E\u89E3\u9501",
+    phoneCodeSentMagic: "\u9A8C\u8BC1\u90AE\u4EF6\u5DF2\u53D1\u51FA\uFF01\u8FD8\u6CA1\u4ED8\u6B3E\u8BF7\u70B9\u90AE\u4EF6\u5185\u6309\u94AE\u4ED8\u6B3E\uFF0C\u4ED8\u6B3E\u540E\u672C\u7A97\u53E3\u81EA\u52A8\u89E3\u9501\uFF08\u65E0\u9700\u8F93\u9A8C\u8BC1\u7801\uFF09\uFF1B\u4ED8\u8FC7\u6B3E\u8BF7\u76F4\u63A5\u8F93\u5165 6 \u4F4D\u9A8C\u8BC1\u7801\u3002",
+    phoneNotPro: "\u5DF2\u786E\u8BA4\u8BE5\u90AE\u7BB1\uFF0C\u5B83\u8FD8\u6CA1\u6709\u4ED8\u8FC7\u6B3E\u3002\u8BF7\u70B9\u521A\u624D\u6536\u5230\u7684\u90AE\u4EF6\u5185\u6309\u94AE\u4ED8\u6B3E\uFF0C\u4ED8\u6B3E\u540E\u672C\u7A97\u53E3\u4F1A\u81EA\u52A8\u89E3\u9501\uFF0C\u65E0\u9700\u91CD\u8F93\u9A8C\u8BC1\u7801\u3002",
+    phoneSignInForPay: "\u7B2C 1 \u6B65\uFF1A\u9A8C\u8BC1\u90AE\u7BB1\u4EE5\u7ED1\u5B9A\u4ED8\u6B3E",
+    phoneSignInForPaySub: "\u9A8C\u8BC1\u901A\u8FC7\u540E\u7ACB\u5373\u663E\u793A\u5FAE\u4FE1\u652F\u4ED8\u4E8C\u7EF4\u7801",
+    phoneSignInSubMagic: "\u53D1\u9001\u90AE\u4EF6\u540E\u70B9\u51FB\u90AE\u4EF6\u5185\u6309\u94AE\u5373\u53EF\u4ED8\u6B3E\u6216\u540C\u6B65\uFF0C\u65E0\u9700\u5BC6\u7801",
+    phoneVerifyAndPay: "\u9A8C\u8BC1\u5E76\u7EE7\u7EED\uFF08%PRICE%\uFF09",
+    noProOnAccount: "\u6BCF\u7BC7 %PRICE%\uFF0C\u4ED8\u4E00\u6B21\u7528\u4E00\u5E74\uFF0C\u4E0D\u81EA\u52A8\u7EED\u8D39",
+    pieceActive: "\u8FD9\u4E00\u7BC7\u5DF2\u89E3\u9501",
+    pieceBadge: "\u5DF2\u89E3\u9501",
+    pieceBadgeCount: "\u5DF2\u4ED8\u8D39 {count} \u7BC7",
+    pieceBadgeNone: "\u8D26\u53F7",
+    pieceLocked: "\u8FD9\u4E00\u7BC7\u8FD8\u6CA1\u6709\u89E3\u9501",
+    pieceCount: "\u5DF2\u4ED8\u8D39 {count} \u7BC7",
+    pieceNone: "\u8FD8\u6CA1\u6709\u4ED8\u8D39\u7684\u5185\u5BB9",
+    proPerksTitle: "\u4ED8\u6B3E\u540E\u53EF\u4EE5",
+    proPriceTag: "%PRICE% / \u7BC7",
+    proSubtitle: "\u4ED8\u4E00\u6B21\uFF0C\u8FD9\u4E00\u7BC7\u4E00\u5E74\u5185\u4E0D\u9650\u6B21\u6570\uFF0C\u4E0D\u81EA\u52A8\u7EED\u8D39%REFUND_SUB%",
+    proTitle: "\u89E3\u9501\u8FD9\u4E00\u7BC7",
+    proUnlocked: "\u2713 \u5DF2\u4ED8\u6B3E\uFF0C\u8FD9\u4E00\u7BC7\u5DF2\u89E3\u9501",
+    proEndsOn: "\u53EF\u7528\u5230 {date} \xB7 \u5230\u671F\u4E0D\u81EA\u52A8\u7EED\u8D39",
+    paywallMore: "\u67E5\u770B\u5168\u90E8 {count} \u9879",
+    refundOrder: "\u9000\u6700\u8FD1\u4E00\u7BC7",
+    refundOrderNone: "\u5F53\u524D\u8D26\u53F7\u6CA1\u6709\u53EF\u81EA\u52A9\u9000\u6B3E\u7684\u8BA2\u5355\u3002",
+    signInAgainDetail: "\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55\u4EE5\u7EE7\u7EED\u4F7F\u7528\u5DF2\u4ED8\u8D39\u7684\u5185\u5BB9",
+    signInOpened: "\u8BF7\u5728\u9A8C\u8BC1\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\uFF0C\u5DF2\u4ED8\u8D39\u7684\u5185\u5BB9\u5C06\u81EA\u52A8\u540C\u6B65\u3002",
+    signInSecondary: "\u4ED8\u8FC7\u6B3E\uFF1F\u767B\u5F55\u540C\u6B65",
+    trialEnded: "\u672A\u4ED8\u6B3E",
+    trialExpired: "",
+    trialExpiredSignedIn: "",
+    trialExpiredNoAccount: "\u8BF7\u5728\u652F\u6301\u8D26\u53F7\u767B\u5F55\u7684\u5BA2\u6237\u7AEF\u4E2D\u540C\u6B65\u5DF2\u4ED8\u8D39\u7684\u5185\u5BB9\u3002",
+    trialExpiredNoPro: "\u8FD9\u4E2A\u90AE\u7BB1\u8FD8\u6CA1\u6709\u4E3A\u8FD9\u4E00\u7BC7\u4ED8\u8FC7\u6B3E\u3002\u8BF7\u70B9\u9A8C\u8BC1\u90AE\u4EF6\u91CC\u7684\u4ED8\u6B3E\u94FE\u63A5\uFF0C\u6216\u5207\u6362\u5230\u4ED8\u8FC7\u6B3E\u7684\u90AE\u7BB1\u3002",
+    trialExpiredSignIn: "\u83B7\u53D6\u9A8C\u8BC1\u7801\u540E\u4F1A\u6536\u5230\u4E00\u5C01\u90AE\u4EF6\uFF1A\u5728\u90AE\u4EF6\u91CC\u4ED8\u6B3E\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u89E3\u9501\uFF0C\u65E0\u9700\u8F93\u5165\u9A8C\u8BC1\u7801\uFF1B\u4ED8\u8FC7\u6B3E\u7684\u90AE\u7BB1\u8F93\u5165\u9A8C\u8BC1\u7801\u5373\u53EF\u767B\u5F55\u3002",
+    bindEmailBadge: "\u5DF2\u89E3\u9501 \xB7 \u7A7A\u95F2\u65F6\u8BF7\u7ED1\u5B9A\u90AE\u7BB1",
+    bindEmailPlanNote: " \xB7 \u5EFA\u8BAE\u7ED1\u5B9A\u90AE\u7BB1\u4EE5\u4FBF\u6362\u7535\u8111\u540C\u6B65",
+    bindEmailSub: "\u9A8C\u8BC1\u540E\uFF0C\u4ED8\u8FC7\u7684\u6B3E\u4F1A\u5173\u8054\u5230\u8BE5\u90AE\u7BB1\uFF0C\u6362\u7535\u8111\u4E5F\u80FD\u6062\u590D",
+    bindEmailUnlockedToast: "\u2713 \u5DF2\u4ED8\u6B3E\uFF0C\u8FD9\u4E00\u7BC7\u5DF2\u89E3\u9501\uFF01\u5EFA\u8BAE\u987A\u624B\u7ED1\u5B9A\u90AE\u7BB1\uFF0C\u6362\u7535\u8111\u4E5F\u80FD\u7528",
+    wechatPayNote: "%PRICE% / \u7BC7 \xB7 \u4E00\u5E74\u6709\u6548 \xB7 \u4E0D\u81EA\u52A8\u7EED\u8D39%REFUND_SUB%",
+    wechatPayProduct: "%APP%\uFF081 \u7BC7\uFF09",
+    wechatPaySub: "\u5FAE\u4FE1\u626B\u4E00\u626B\u652F\u4ED8 \xB7 \u4ED8\u6B3E\u540E\u81EA\u52A8\u89E3\u9501",
+    wechatPayTitle: "\u5FAE\u4FE1\u626B\u7801\u4ED8\u6B3E"
+  },
+  en: {
+    accountSignedOutSub: "Pay per piece \xB7 Sign in with the same email on another computer",
+    accountSignedOutRestoreSub: "Verify your email to sync what you paid for",
+    accountSync: "Verify your email to sync what you paid for",
+    buyPro: "Unlock (%PRICE%)",
+    cardPayConfirming: "Paid. Unlocking\u2026",
+    cardPaySub: "%PRICE% \xB7 Unlocks here automatically once paid",
+    checkoutOpened: "Finish paying in the checkout window. This unlocks by itself afterwards.",
+    locked: "\u201C{feature}\u201D is unlocked by paying",
+    phoneCodeSentMagic: "Email sent. Not paid yet? Use the button in the email; this window unlocks by itself once paid. Already paid? Enter the 6-digit code.",
+    phoneNotPro: "Email verified, but nothing has been paid for with it yet. Use the button in the email we sent; this window unlocks by itself once paid.",
+    phoneSignInForPay: "Step 1: verify your email for the receipt",
+    phoneSignInForPaySub: "Goes on to checkout (%PRICE%) once verified",
+    phoneSignInSubMagic: "Use the button in the email to pay or sync, no password needed",
+    phoneVerifyAndPay: "Verify & Continue (%PRICE%)",
+    noProOnAccount: "%PRICE% each, paid once for a year, does not renew",
+    pieceActive: "This one is unlocked",
+    pieceBadge: "Unlocked",
+    pieceBadgeCount: "{count} paid",
+    pieceBadgeNone: "Account",
+    pieceLocked: "This one is not unlocked yet",
+    pieceCount: "{count} paid for",
+    pieceNone: "Nothing paid for yet",
+    proPerksTitle: "What you get",
+    proPriceTag: "%PRICE%",
+    proSubtitle: "One payment, unlimited use of this one for a year, does not renew%REFUND_SUB%",
+    proTitle: "Unlock this one",
+    proUnlocked: "\u2713 Paid and unlocked",
+    proEndsOn: "Yours until {date} \xB7 does not renew",
+    paywallMore: "See all {count}",
+    refundOrder: "Refund latest",
+    refundOrderNone: "There is no order this account can refund by itself.",
+    signInAgainDetail: "Your sign-in expired. Sign in again to keep using what you paid for",
+    signInOpened: "Finish signing in; what you paid for syncs automatically.",
+    signInSecondary: "Already paid? Sign in",
+    trialEnded: "Not paid",
+    trialExpired: "",
+    trialExpiredSignedIn: "",
+    trialExpiredNoAccount: "Open %APP% in a client that supports account sign-in to sync what you paid for.",
+    trialExpiredNoPro: "This one has not been paid for with this email. Use the payment link in the verification email, or switch accounts.",
+    trialExpiredSignIn: "Get a code to receive an email: pay from it and this unlocks by itself, no code needed. If you already paid with this email, enter the code to sign in.",
+    bindEmailBadge: "Unlocked \xB7 link email later",
+    bindEmailPlanNote: " \xB7 Link an email to use it on other computers",
+    bindEmailSub: "Link your email so you can restore what you paid for on other computers",
+    bindEmailUnlockedToast: "\u2713 Paid and unlocked! Link an email anytime to use it on other computers",
+    wechatPayNote: "%PRICE% each \xB7 valid for a year \xB7 does not renew%REFUND_SUB%",
+    wechatPayProduct: "%APP% (one)"
+  }
+};
 var FREE_USES_TEMPLATES = {
   zh: {
     freeQuotaBadge: "\u514D\u8D39\u5269\u4F59 {remaining}/{total} \u6B21",
@@ -3453,6 +3639,18 @@ var FREE_USES_LIFETIME_TEMPLATES = {
   }
 };
 var stringMeta = /* @__PURE__ */ new WeakMap();
+var INKMAP_BUNDLE = {
+  zh: {
+    buyBundle: "Inkmap \xB7 \u628A Markdown \u53D8\u6210\u53EF\u7F16\u8F91\u7684\u601D\u7EF4\u5BFC\u56FE \u2192",
+    bundleTitle: "Inkmap \xB7 \u628A Markdown \u53D8\u6210\u53EF\u7F16\u8F91\u7684\u601D\u7EF4\u5BFC\u56FE",
+    bundleBody: "\u62D6\u52A8\u8282\u70B9\u5C31\u5199\u56DE\u539F .md \u6587\u4EF6\uFF0C\u70B9\u4E00\u4E0B\u5C31\u80FD\u6539 Mermaid \u6D41\u7A0B\u56FE\u3002\u652F\u6301 Mac\u3001Windows\u3001Linux \u548C 10 \u79CD\u7F16\u8F91\u5668\u3002"
+  },
+  en: {
+    buyBundle: "Inkmap \xB7 Turn Markdown into an editable mind map \u2192",
+    bundleTitle: "Inkmap \xB7 Turn Markdown into an editable mind map",
+    bundleBody: "Drag nodes and the .md file is updated. Edit Mermaid flowcharts by clicking. Mac, Windows, Linux and 10 editors."
+  }
+};
 function accountStrings(facts, overrides = {}) {
   const cardPeriod = facts.cardBillingPeriod ?? (facts.billingPeriod ? "year" : "once");
   const subTrial = facts.subscriptionTrialDays ?? 7;
@@ -3484,9 +3682,10 @@ function accountStrings(facts, overrides = {}) {
       }
       Object.assign(texts, PASS_TEMPLATES[locale]);
     }
+    if (facts.pieces)
+      Object.assign(texts, PIECE_TEMPLATES[locale]);
     if (/^notehandoff$/i.test(facts.appName.trim()))
-      for (const key2 of ["buyBundle", "bundleTitle", "bundleBody", "bundleCta", "bundleTag"])
-        texts[key2] = "";
+      Object.assign(texts, INKMAP_BUNDLE[locale]);
     Object.assign(texts, overrides[locale]);
     const per = zh ? isSub ? " / \u6708" : "" : !isSub ? "" : cardPeriod === "year" ? " / year" : " / month";
     const offer = isSub && subTrial > 0 ? zh ? `\uFF0C\u65B0\u7528\u6237\u514D\u8D39\u8BD5\u7528 ${subTrial} \u5929` : `, ${subTrial}-day free trial for new subscribers` : "";
@@ -3551,44 +3750,10 @@ function defaultProductUrl(source) {
   };
 }
 
-// ../../packages/kit-web/dist/notehandoff.js
-var NOTE_HANDOFF_APP = "noterecall";
-var PARTS = [
-  ["#111c3d", "M512 100C706 100 794 100 859 165C924 230 924 318 924 512C924 706 924 794 859 859C794 924 706 924 512 924C318 924 230 924 165 859C100 794 100 706 100 512C100 318 100 230 165 165C230 100 318 100 512 100Z"],
-  ["#fff", "M272 272C356 272 428 292 485 326Q493 331 493 340V746C493 755 483 760 476 755C420 721 350 704 272 704A44 44 0 0 1 228 660V316A44 44 0 0 1 272 272Z"],
-  ["#38bdf8", "M539 326C596 292 668 272 752 272A44 44 0 0 1 796 316V426A40 40 0 0 1 756 466C678 466 608 483 551 517C542 522 531 516 531 506V340Q531 331 539 326Z"],
-  ["#2563eb", "M539 556C596 522 668 502 752 502A44 44 0 0 1 796 546V660A44 44 0 0 1 752 704C674 704 604 721 548 755C541 760 531 755 531 746V570Q531 561 539 556Z"]
-];
-function noteHandoffIcon(className) {
-  const make = (tag, attributes) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [name, value] of Object.entries(attributes))
-      node.setAttribute(name, value);
-    return node;
-  };
-  const svg = make("svg", { class: className, viewBox: "100 100 824 824", width: "40", height: "40", "aria-hidden": "true" });
-  svg.append(...PARTS.map(([fill, d]) => make("path", { fill, d })));
-  return svg;
-}
-function fillNoteHandoffCard(card, words) {
-  const span = (className, text2) => {
-    const node = document.createElement("span");
-    node.className = className;
-    node.textContent = text2;
-    return node;
-  };
-  const text = span("bundle-card-text", "");
-  const title = document.createElement("strong");
-  title.textContent = words.title;
-  text.append(title, span("", words.body));
-  card.classList.add("bundle-card");
-  card.append(noteHandoffIcon("bundle-card-icon"), text, span("bundle-card-tag", words.tag), span("bundle-card-cta", words.cta));
-}
-
 // ../../packages/kit-web/dist/promo.js
 var LABELS = {
-  zh: { sponsored: "\u63A8\u5E7F", cta: "\u4E86\u89E3\u4E00\u4E0B", close: "\u5173\u95ED", more: "\u66F4\u591A", dismissApp: "\u4E0D\u518D\u63A8\u8350\u8FD9\u4E2A\u4EA7\u54C1" },
-  en: { sponsored: "Promoted", cta: "Take a look", close: "Close", more: "More", dismissApp: "Don't recommend this product" }
+  zh: { sponsored: "\u63A8\u5E7F", close: "\u5173\u95ED", more: "\u66F4\u591A", dismissApp: "\u4E0D\u518D\u63A8\u8350\u8FD9\u4E2A\u4EA7\u54C1" },
+  en: { sponsored: "Promoted", close: "Close", more: "More", dismissApp: "Don't recommend this product" }
 };
 var pageLocale = () => /^zh/i.test(document.documentElement.lang || navigator.language || "") ? "zh" : "en";
 function promoLabels(locale = pageLocale()) {
@@ -3609,19 +3774,9 @@ function el(tag, className, text) {
     node.textContent = text;
   return node;
 }
-function promoTemplate(item, form) {
-  if (form === "inline")
-    return "row";
-  const wanted = item.template ?? (item.image ? "banner" : "card");
-  return wanted === "banner" && !item.image ? "card" : wanted === "row" ? "card" : wanted;
-}
 function showPromo(parent, view) {
   const { item, labels } = view;
-  const own = item.app === NOTE_HANDOFF_APP;
-  const template = own ? "card" : promoTemplate(item, view.form);
-  const root = el("aside", `yf-promo yf-promo-${view.form} yf-promo-${template}`);
-  if (own)
-    root.classList.add("yf-promo-note");
+  const root = el("aside", `yf-promo yf-promo-${view.form}`);
   root.setAttribute("role", "complementary");
   root.setAttribute("aria-label", labels.sponsored);
   let gone = false;
@@ -3633,28 +3788,11 @@ function showPromo(parent, view) {
     document.removeEventListener("pointerdown", outside, true);
     root.remove();
   };
-  if (template === "banner" && item.image) {
-    const media = el("div", "yf-promo-media");
-    if (item.imageRatio && /^[1-9]\d?:[1-9]\d?$/.test(item.imageRatio))
-      media.style.setProperty("--yf-promo-ratio", item.imageRatio.replace(":", " / "));
-    const img = el("img", "yf-promo-image");
-    img.alt = "";
-    img.src = item.image;
-    img.addEventListener("error", () => media.remove());
-    media.append(img);
-    root.append(media);
-  }
-  const body = el("div", "yf-promo-body");
-  const head = el("div", "yf-promo-head");
-  const title = el("strong", "yf-promo-title", item.title);
-  const text = el("p", "yf-promo-text", item.body);
-  title.title = item.title;
-  text.title = item.body;
-  head.append(el("span", "yf-promo-tag", labels.sponsored), title);
-  body.append(head, text);
-  const actions = el("div", "yf-promo-actions");
-  const go = el("button", "yf-promo-cta", item.cta || labels.cta);
+  const go = el("button", "yf-promo-open");
   go.type = "button";
+  go.setAttribute("aria-label", item.title);
+  go.title = `${item.title}
+${item.body}`;
   go.addEventListener("click", () => {
     view.onEvent("clicked");
     view.open(attributedUrl(item));
@@ -3687,10 +3825,6 @@ function showPromo(parent, view) {
     menuOpen = open;
     menu.hidden = !open;
     more.setAttribute("aria-expanded", String(open));
-    if (open) {
-      const room = actions.clientWidth - menu.offsetWidth;
-      menu.style.left = `${Math.max(0, Math.min(more.offsetLeft, room))}px`;
-    }
     if (open)
       menu.querySelector("button")?.focus();
     else if (focus)
@@ -3708,8 +3842,6 @@ function showPromo(parent, view) {
       setMenu(false);
   }
   document.addEventListener("pointerdown", outside, true);
-  actions.append(go, more, menu);
-  body.append(actions);
   const close = el("button", "yf-promo-close", "\xD7");
   close.type = "button";
   close.title = labels.close;
@@ -3718,24 +3850,17 @@ function showPromo(parent, view) {
     view.onEvent("dismissed");
     remove();
   });
-  if (own)
-    root.append(noteHandoffIcon("yf-promo-icon"));
-  root.append(body, close);
+  const corner = el("div", "yf-promo-corner");
+  corner.append(el("span", "yf-promo-tag", labels.sponsored), more, close, menu);
+  const body = el("div", "yf-promo-body");
+  body.append(corner, el("strong", "yf-promo-title", item.title), el("p", "yf-promo-text", item.body));
+  root.append(go, productIcon(item), body);
   parent.append(root);
   view.onEvent("shown");
   return remove;
 }
-function fillToolEntry(button, tool, locale) {
-  if (tool.app === NOTE_HANDOFF_APP) {
-    const own = LABELS[locale ?? pageLocale()];
-    fillNoteHandoffCard(button, { title: tool.title, body: tool.body, cta: tool.cta || own.cta, tag: own.sponsored });
-    return;
-  }
-  const name = document.createElement("strong");
-  name.textContent = tool.title;
-  const detail = document.createElement("span");
-  detail.textContent = tool.body;
-  button.append(name, detail);
+function fillToolEntry(card, tool, locale) {
+  fillProductCard(card, tool, LABELS[locale ?? pageLocale()].sponsored);
 }
 
 // ../../packages/kit-web/dist/account-host.js
@@ -4026,6 +4151,7 @@ function createAccountUi(options) {
 // ../../packages/kit-web/dist/more-tools.js
 var HEADING = { zh: "\u66F4\u591A\u5DE5\u5177", en: "More tools" };
 function mountMoreTools(host, options = {}) {
+  mountPaywallCard(host, options);
   const panel = document.querySelector("#account-panel");
   if (!panel)
     return;
@@ -4070,6 +4196,42 @@ function mountMoreTools(host, options = {}) {
   };
   const observer = new window.MutationObserver(() => void load());
   observer.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  options.signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
+  void load();
+}
+function mountPaywallCard(host, options) {
+  const paywall = document.querySelector("#upgrade");
+  const card = document.querySelector("#buy-bundle");
+  if (!paywall || !card)
+    return;
+  let drawn = "";
+  let shown3;
+  let asking = false;
+  const load = async () => {
+    if (asking || paywall.hidden || card.hidden)
+      return;
+    asking = true;
+    const tools = await host.moreTools().catch(() => void 0);
+    asking = false;
+    if (!tools || options.signal?.aborted)
+      return;
+    shown3 = tools[0];
+    card.style.display = shown3 ? "" : "none";
+    const next = JSON.stringify(shown3 ?? null);
+    if (!shown3 || next === drawn)
+      return;
+    drawn = next;
+    fillToolEntry(card, shown3, options.locale);
+    card.dataset.promo = shown3.id;
+    card.href = attributedUrl(shown3);
+  };
+  card.addEventListener("click", () => {
+    if (shown3)
+      host.promoEvent(shown3.id, "clicked", "popup");
+  }, options.signal && { signal: options.signal });
+  const observer = new window.MutationObserver(() => void load());
+  for (const one of [paywall, card])
+    observer.observe(one, { attributes: true, attributeFilter: ["hidden"] });
   options.signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
   void load();
 }
@@ -4481,15 +4643,15 @@ function fileExtension(filePath) {
 }
 function lineColAt(text, offset) {
   const safe = Math.max(0, Math.min(offset, text.length));
-  let line = 1;
+  let line2 = 1;
   let lastNl = -1;
   for (let i = 0; i < safe; i++) {
     if (text.charCodeAt(i) === 10) {
-      line++;
+      line2++;
       lastNl = i;
     }
   }
-  return { line, col: safe - lastNl };
+  return { line: line2, col: safe - lastNl };
 }
 function detectFramework(filePath) {
   const ext = fileExtension(filePath);
@@ -5200,9 +5362,9 @@ function renderMarkup(file) {
   const lineStarts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === "\n") lineStarts.push(i + 1);
   const positionAt = (offset) => {
-    let line = lineStarts.length;
-    while (lineStarts[line - 1] > offset) line--;
-    return `${line}:${offset - lineStarts[line - 1] + 1}`;
+    let line2 = lineStarts.length;
+    while (lineStarts[line2 - 1] > offset) line2--;
+    return `${line2}:${offset - lineStarts[line2 - 1] + 1}`;
   };
   let nodes = 0;
   function attributes(raw, tag, position) {
@@ -5360,10 +5522,8 @@ function buildPreview(files) {
 
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
-var NO_ADS_HOSTS = /* @__PURE__ */ new Set([...NO_PURCHASE_HOSTS, "claude", "claude-code", "claude-desktop"]);
 var key = (host) => (host ?? "").trim().toLowerCase();
 var purchaseAllowed = (host) => !NO_PURCHASE_HOSTS.has(key(host));
-var adsAllowed = (host) => !NO_ADS_HOSTS.has(key(host));
 var planPage = (locale) => locale === "zh" ? "https://www.zhiyuanv.com/domcraft.html" : "https://www.zhiyuanv.com/en/domcraft.html";
 
 // packages/harness/src/shared.ts
@@ -5593,8 +5753,8 @@ async function mountAccount(info, appName, signal) {
     ...info.subscriptionTrialDays !== void 0 && { subscriptionTrialDays: info.subscriptionTrialDays },
     ...info.refundDays !== void 0 && { refundDays: info.refundDays }
   }, {
-    zh: { ...OWN_ACCOUNT_TEXT.zh, ...!purchaseAllowed(hostName) && NO_PURCHASE_TEXT.zh, ...!adsAllowed(hostName) && { buyBundle: "" } },
-    en: { ...OWN_ACCOUNT_TEXT.en, ...!purchaseAllowed(hostName) && NO_PURCHASE_TEXT.en, ...!adsAllowed(hostName) && { buyBundle: "" } }
+    zh: { ...OWN_ACCOUNT_TEXT.zh, ...!purchaseAllowed(hostName) && NO_PURCHASE_TEXT.zh },
+    en: { ...OWN_ACCOUNT_TEXT.en, ...!purchaseAllowed(hostName) && NO_PURCHASE_TEXT.en }
   });
   const ui = createAccountUi({ strings, locale: info.locale, features: FEATURES, cardAmountCents: info.cardAmountCents });
   const removeMarkup = mountAccountMarkup($2("#account-slot"), PERKS);
@@ -5613,7 +5773,7 @@ async function mountAccount(info, appName, signal) {
     // 检查自己的代码是免费的：打开页面不弹开通页，用到 Pro 功能时才弹
     autoOpen: false
   });
-  if (adsAllowed(hostName)) mountMoreTools(host, { locale: info.locale, signal });
+  mountMoreTools(host, { locale: info.locale, signal });
   signal.addEventListener("abort", () => {
     host.close();
     removeMarkup();
@@ -5782,7 +5942,7 @@ async function mountPage() {
   const renderLocate = (res, target = "#locate-results") => {
     const list = $2(target);
     list.innerHTML = "";
-    const line = (className, text) => {
+    const line2 = (className, text) => {
       const div = document.createElement("div");
       div.className = className;
       div.textContent = text;
@@ -5800,11 +5960,11 @@ async function mountPage() {
       li.className = "locate-item";
       const classes = m.node.classTokens.length ? ` .${m.node.classTokens.join(".")}` : "";
       const text = m.node.textContent ? ` \u2014 ${m.node.textContent}` : "";
-      li.append(line("", `${m.location} \xB7 ${t("elementLines", { range: range(m.node.line, m.node.endLine) })} \xB7 <${m.node.tag}>${classes}${text}`));
+      li.append(line2("", `${m.location} \xB7 ${t("elementLines", { range: range(m.node.line, m.node.endLine) })} \xB7 <${m.node.tag}>${classes}${text}`));
       for (const rule of m.matchedCssRules.slice(0, 6)) {
-        li.append(line("rule-line", t("ruleLine", { where: `${rule.file}:${range(rule.line, rule.endLine)}`, selector: rule.selector })));
+        li.append(line2("rule-line", t("ruleLine", { where: `${rule.file}:${range(rule.line, rule.endLine)}`, selector: rule.selector })));
       }
-      if (m.matchedCssRules.length === 0) li.append(line("rule-line", t("noRule")));
+      if (m.matchedCssRules.length === 0) li.append(line2("rule-line", t("noRule")));
       list.appendChild(li);
     }
   };
@@ -5940,11 +6100,11 @@ async function mountPage() {
     const target = event.target?.closest?.("[data-dc]");
     event.preventDefault();
     if (!target) return;
-    const [, file, line, col] = /^(.*):(\d+):(\d+)$/.exec(target.getAttribute("data-dc"));
+    const [, file, line2, col] = /^(.*):(\d+):(\d+)$/.exec(target.getAttribute("data-dc"));
     target.ownerDocument.querySelector("[data-dc-selected]")?.removeAttribute("data-dc-selected");
     target.setAttribute("data-dc-selected", "");
     if (account && !account.pro.allow("locate")) return;
-    const res = await postJson("/api/locate", { query: "", at: { file, line: Number(line), col: Number(col) }, files: shown3 });
+    const res = await postJson("/api/locate", { query: "", at: { file, line: Number(line2), col: Number(col) }, files: shown3 });
     if (res) renderLocate(res, "#canvas-hit");
   };
   const onFrameLoad = () => {

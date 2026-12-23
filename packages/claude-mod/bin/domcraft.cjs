@@ -8089,7 +8089,8 @@ function editorCli(machine, editor) {
   if (machine.platform === "win32") {
     const local = machine.env?.LOCALAPPDATA || (0, import_node_path9.join)(machine.home, "AppData", "Local");
     const launcher2 = editor === "cursor" ? (0, import_node_path9.join)("cursor", "resources", "app", "bin", "cursor.cmd") : (0, import_node_path9.join)(winDir, "bin", `${cli}.cmd`);
-    return [(0, import_node_path9.join)(local, "Programs", launcher2), cli];
+    const shared = machine.env?.ProgramFiles || "C:\\Program Files";
+    return [(0, import_node_path9.join)(local, "Programs", launcher2), (0, import_node_path9.join)(shared, launcher2), cli];
   }
   return [cli];
 }
@@ -8959,6 +8960,10 @@ var RULES = [
   ["\u4F4F\u5740", /(?<![A-Za-z])P\.? ?O\.? Box \d{1,6}/gi]
 ];
 
+// ../../packages/kit-core/dist/paper.js
+var CAPTION = new RegExp("^\\s*(?:\u7EED?[\u56FE\u8868]|\u9644[\u56FE\u8868]|Fig(?:ure|\\.)?|Table|Tab\\.?)\\s*[A-Za-z]?\\d+(?:\\s*[-\u2014\u2013.\uFF0E]\\s*\\d+)*(?=[\\s\\u3000:\uFF1A.\u3001\uFF08(]|\\p{Script=Han}|$)", "iu");
+var CITATIONS = new RegExp(`${/\[\d[\d\s,，、–—~-]*\]|［\d[\d\s,，、–—~-]*］|〔\d[\d\s,，、–—~-]*〕/.source}`, "gu");
+
 // ../../packages/kit-core/dist/index.js
 var YUNFAN_BILLING_ORIGIN = "https://zhiyuanv.com";
 function isLoopbackOrigin(origin) {
@@ -9022,6 +9027,8 @@ function createServiceContext(kit, storage, getOrigin, options) {
     appleIap: options.appleIap,
     listeners: /* @__PURE__ */ new Set(),
     current: { pro: false },
+    ownsAll: false,
+    pieces: [],
     appleTx: void 0,
     hydrated: void 0,
     trial: void 0,
@@ -9707,6 +9714,74 @@ var import_node_fs11 = require("node:fs");
 var import_node_os5 = require("node:os");
 var import_node_path14 = require("node:path");
 
+// ../../packages/kit-node/dist/mcp-guide.js
+var isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function leaves(value, out) {
+  if (typeof value === "string") {
+    for (const line of value.split("\n"))
+      if (line.trim().length > 1)
+        out.add(line.trim());
+  } else if (typeof value === "number") {
+    if (String(value).length > 1)
+      out.add(String(value));
+  } else if (typeof value === "object" && value !== null) {
+    for (const v of Object.values(value))
+      leaves(v, out);
+  }
+  return out;
+}
+function isDataJson(text3, data) {
+  if (!/^[[{]/.test(text3))
+    return false;
+  try {
+    const same = JSON.stringify(JSON.parse(text3));
+    return [data, ...Object.values(data)].some((v) => JSON.stringify(v) === same) || isRecord(JSON.parse(text3)) && Object.entries(JSON.parse(text3)).every(([k2, v]) => JSON.stringify(data[k2]) === JSON.stringify(v));
+  } catch {
+    return false;
+  }
+}
+function guideFrom(text3, data) {
+  const known2 = [...leaves(data, /* @__PURE__ */ new Set())].sort((a2, b2) => b2.length - a2.length);
+  const lines = text3.split("\n");
+  const kept = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*[[{]/.test(line)) {
+      if (isDataJson(line.trim(), data))
+        continue;
+      if (isDataJson(lines.slice(i).join("\n").trim(), data))
+        break;
+    }
+    let rest = line;
+    for (const value of known2) {
+      if (!rest)
+        break;
+      if (rest.includes(value))
+        rest = rest.split(value).join(" ");
+    }
+    const removed = rest !== line;
+    if (removed && !/\d/.test(rest) && (rest.match(new RegExp("\\p{L}", "gu")) ?? []).length <= 6)
+      continue;
+    kept.push(line);
+  }
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function withGuide(result) {
+  const r = result;
+  if (!isRecord(r) || r.isError || !isRecord(r.structuredContent) || "guide" in r.structuredContent || !Array.isArray(r.content))
+    return result;
+  const text3 = r.content.filter((c2) => c2?.type === "text" && c2.text).map((c2) => c2.text).join("\n\n");
+  const guide = guideFrom(text3, r.structuredContent);
+  return guide ? { ...r, structuredContent: { guide, ...r.structuredContent } } : result;
+}
+function guideToolResults(server) {
+  const s = server;
+  const register = s.registerTool;
+  if (typeof register !== "function")
+    return;
+  s.registerTool = (name, config3, handler) => register.call(server, name, config3, config3?.outputSchema ? handler : async (...args) => withGuide(await handler(...args)));
+}
+
 // ../../packages/kit-node/dist/license/mcp-host.js
 var noted;
 var awaitingClient = false;
@@ -9782,6 +9857,7 @@ function runsInClaude(host, env2 = inTest() ? {} : process.env) {
   return env2.CLAUDECODE === "1" || Boolean(env2.CLAUDE_PLUGIN_ROOT || env2.CLAUDE_CODE_ENTRYPOINT);
 }
 function bindMcpClient(server) {
+  guideToolResults(server);
   const prev = server.server.oninitialized;
   awaitingClient = true;
   server.server.oninitialized = () => {
@@ -9804,7 +9880,9 @@ var NEW_USER_MS = DAY_MS;
 var REPORT_DELAY_MS = 1500;
 var MAX_QUEUE = 200;
 var INSTALL_ID = /^[A-Za-z0-9_:-]{8,64}$/;
-var withoutPicture = (item) => {
+var iconOnly = (item) => {
+  if (item.image && item.imageRatio === "1:1")
+    return item;
   const { image: _image, imageRatio: _ratio, ...plain } = item;
   return plain;
 };
@@ -9958,7 +10036,7 @@ function createPromoKit(config3) {
     const version2 = request.version ?? config3.version;
     if (version2)
       q3.set("v", version2);
-    q3.set("caps", request.form === "inline" ? "inline" : "popup,image");
+    q3.set("caps", request.form === "inline" ? "inline,image" : "popup,image");
     return q3;
   }
   async function manifest(request, origin_) {
@@ -10089,7 +10167,7 @@ function createPromoKit(config3) {
     if (warmed.has(key2) || feedOff())
       return;
     warmed.add(key2);
-    const urls = [...new Set(found.items.map((item) => item.image).filter((url2) => typeof url2 === "string" && isSiteUrl(url2)))].slice(0, 4);
+    const urls = [...new Set(found.items.map((item) => iconOnly(item).image).filter((url2) => typeof url2 === "string" && isSiteUrl(url2)))].slice(0, 4);
     for (const url2 of urls) {
       const saved = readJson2(imageFile(url2));
       const fresh = typeof saved?.at === "number" && Date.now() - Math.min(saved.at, Date.now()) <= IMAGE_FRESH_MS;
@@ -10121,12 +10199,14 @@ function createPromoKit(config3) {
         if (state.disabled)
           return [];
         const live = await current({ ...request, completed: 0 });
-        const items = pickPromoTools({ items: live?.items ?? [], state, self: config3.app, isInstalled, now: Date.now() }).map(withoutPicture);
+        if (!live)
+          return void 0;
+        const items = await Promise.all(pickPromoTools({ items: live.items, state, self: config3.app, isInstalled, now: Date.now() }).map((item) => inlineImage(iconOnly(item))));
         for (const item of items)
           picked.set(item.id, { item, form: request.form });
         return items;
       } catch {
-        return [];
+        return void 0;
       }
     },
     async next(request) {
@@ -10145,7 +10225,7 @@ function createPromoKit(config3) {
         const rules = live?.rules ?? PROMO_RULES;
         const preview = previewItem(items);
         if (preview) {
-          const item2 = await inlineImage({ ...preview, placement: request.placement });
+          const item2 = await inlineImage(iconOnly({ ...preview, placement: request.placement }));
           picked.set(item2.id, { item: item2, form: request.form });
           return item2;
         }
@@ -10174,7 +10254,7 @@ function createPromoKit(config3) {
         }
         if (!decision.item)
           return void 0;
-        const item = request.form === "popup" ? await inlineImage(decision.item) : withoutPicture(decision.item);
+        const item = await inlineImage(iconOnly(decision.item));
         picked.set(item.id, { item, form: request.form });
         return item;
       } catch {
@@ -10216,6 +10296,45 @@ function createPromoKit(config3) {
     disabled: () => readPromoState(readJson2(stateFile())).disabled === true,
     flush
   };
+}
+
+// ../../packages/kit-node/dist/license/pieces.js
+function readPieces(raw) {
+  if (!Array.isArray(raw))
+    return [];
+  return raw.slice(0, 100).flatMap((one) => {
+    const expiresAt = typeof one?.expiresAt === "string" ? Date.parse(one.expiresAt) : one?.expiresAt;
+    return typeof one?.key === "string" && typeof one.data === "string" && Number.isFinite(expiresAt) && expiresAt > Date.now() ? [{ key: one.key, data: one.data, expiresAt }] : [];
+  });
+}
+function currentPiece(ctx) {
+  try {
+    return ctx.kit.config.pieces?.current();
+  } catch {
+    return void 0;
+  }
+}
+function coveredBy(ctx, pieces = ctx.pieces, piece = currentPiece(ctx)) {
+  if (!piece)
+    return void 0;
+  const same = (paid) => {
+    try {
+      return paid.key === piece.key || ctx.kit.config.pieces.same(paid.data, piece.data);
+    } catch {
+      return false;
+    }
+  };
+  return pieces.filter((paid) => paid.expiresAt > Date.now() && same(paid)).sort((a2, b2) => b2.expiresAt - a2.expiresAt)[0];
+}
+var paidForAnything = (ctx, state) => state?.active === true || Boolean(ctx.kit.config.pieces && readPieces(state?.items).length);
+var unlocks = (ctx, state) => state?.active === true || Boolean(ctx.kit.config.pieces && coveredBy(ctx, readPieces(state?.items)));
+function pieceRequest(ctx) {
+  if (!ctx.kit.config.pieces)
+    return {};
+  const piece = currentPiece(ctx);
+  if (!piece)
+    throw new Error("There is nothing to buy yet.");
+  return { item: piece };
 }
 
 // ../../packages/kit-node/dist/license/waiting.js
@@ -10290,7 +10409,7 @@ async function checkWaiting(ctx) {
       return;
     if (body?.connected !== true || body.entitlement !== ctx.kit.config.entitlement)
       continue;
-    if (body.active !== true && await mustPayFirst(ctx))
+    if (!paidForAnything(ctx, body) && await mustPayFirst(ctx))
       continue;
     if (ctx.disposed || round !== ctx.waitRound)
       return;
@@ -10331,7 +10450,7 @@ async function checkWaiting(ctx) {
   scheduleWait(ctx, ctx.waiting.some((w2) => Date.now() < w2.fastUntil) ? ctx.waitPollMs : WAIT_SLOW_MS);
 }
 async function parkUnpaidSession(ctx) {
-  if (ctx.current.pro || !ctx.current.connected || !await mustPayFirst(ctx))
+  if (ctx.current.pro || ctx.pieces.length || !ctx.current.connected || !await mustPayFirst(ctx))
     return;
   await writeSession(ctx, async () => {
     if (ctx.current.pro || !ctx.current.connected)
@@ -10357,7 +10476,7 @@ async function parkUnpaidSession(ctx) {
     if (!response?.ok)
       return;
     const latest = await response.json().catch(() => null);
-    if (!latest || latest.active === true || latest.connected !== true) {
+    if (!latest || paidForAnything(ctx, latest) || latest.connected !== true) {
       if (latest)
         applyEntitlement(ctx, latest);
       return;
@@ -10640,6 +10759,19 @@ var CLOCK_SKEW_MS = 5e3;
 var PRO_RECHECK_STAMP_MS = 12 * 60 * 6e4;
 var CATALOG_CACHE_TTL_MS = 10 * 6e4;
 var catalogCache = /* @__PURE__ */ new Map();
+function toPiecePricing(entry2) {
+  if (!entry2.item)
+    return void 0;
+  const { priceCents: _cents, priceEn: _en, billingPeriod: _period, cardBillingPeriod: _card, trialDays: _trial, copy: _copy, ...whole } = toLivePricing(entry2);
+  return {
+    ...whole,
+    passPeriod: "year",
+    priceFen: entry2.item.priceFen,
+    priceZh: entry2.item.priceCny,
+    ...entry2.item.priceCents && { priceCents: entry2.item.priceCents },
+    ...entry2.item.priceUsd && { priceEn: entry2.item.priceUsd }
+  };
+}
 function toLivePricing(entry2) {
   const copyZh = entry2.pricingCopy?.zh && Object.keys(entry2.pricingCopy.zh).length > 0 ? { ...entry2.pricingCopy.zh } : void 0;
   const copyEn = entry2.pricingCopy?.en && Object.keys(entry2.pricingCopy.en).length > 0 ? { ...entry2.pricingCopy.en } : void 0;
@@ -10665,16 +10797,17 @@ function shouldFetchLivePricing(origin) {
     return false;
   return true;
 }
-async function resolveLivePricing(origin, productId) {
+async function resolveLivePricing(origin, productId, byPiece = false) {
+  const price2 = (from) => (byPiece ? from.pieces : from.products).get(productId);
   if (!shouldFetchLivePricing(origin))
     return void 0;
   const now = Date.now();
   let entry2 = catalogCache.get(origin);
   if (entry2 && entry2.products.size > 0 && now - entry2.at < CATALOG_CACHE_TTL_MS) {
-    return entry2.products.get(productId);
+    return price2(entry2);
   }
   if (!entry2) {
-    entry2 = { at: 0, products: /* @__PURE__ */ new Map(), latest: /* @__PURE__ */ new Map() };
+    entry2 = { at: 0, products: /* @__PURE__ */ new Map(), pieces: /* @__PURE__ */ new Map(), latest: /* @__PURE__ */ new Map() };
     catalogCache.set(origin, entry2);
   }
   if (!entry2.pending) {
@@ -10688,16 +10821,21 @@ async function resolveLivePricing(origin, productId) {
         if (!Array.isArray(body?.products))
           return;
         const next = /* @__PURE__ */ new Map();
+        const pieces = /* @__PURE__ */ new Map();
         const latest = /* @__PURE__ */ new Map();
         for (const item of body.products) {
           if (item && typeof item.id === "string" && typeof item.priceFen === "number" && typeof item.priceCny === "string") {
             next.set(item.id, toLivePricing(item));
+            const piece = toPiecePricing(item);
+            if (piece)
+              pieces.set(item.id, piece);
             if (typeof item.latestVersion === "string")
               latest.set(item.id, item.latestVersion);
           }
         }
         if (next.size > 0) {
           target.products = next;
+          target.pieces = pieces;
           target.latest = latest;
           target.at = Date.now();
         }
@@ -10714,7 +10852,7 @@ async function resolveLivePricing(origin, productId) {
       timer.unref?.();
     })
   ]);
-  return entry2.products.get(productId);
+  return price2(entry2);
 }
 function newVersion(ctx, origin) {
   const { id, version: version2 } = ctx.kit.config;
@@ -10766,12 +10904,13 @@ function applyEntitlement(ctx, state) {
   if (!connected && state.pending === true && ctx.current.connected)
     return;
   const expiresAt = typeof state.expiresAt === "string" ? Date.parse(state.expiresAt) : NaN;
+  ctx.pieces = connected && ctx.kit.config.pieces ? readPieces(state.items) : [];
   if (active && Number.isFinite(expiresAt))
     ctx.subscription = { expiresAt, renews: state.renews === true, ...state.trial === true && { trial: true } };
   else
     delete ctx.subscription;
   const refundUntil = typeof state.refundEligibleUntil === "string" ? Date.parse(state.refundEligibleUntil) : NaN;
-  if (active && !ctx.subscription?.renews && Number.isFinite(refundUntil) && refundUntil > Date.now())
+  if ((active || ctx.pieces.length) && !ctx.subscription?.renews && Number.isFinite(refundUntil) && refundUntil > Date.now())
     ctx.refundEligibleUntil = refundUntil;
   else
     delete ctx.refundEligibleUntil;
@@ -10782,14 +10921,23 @@ function applyEntitlement(ctx, state) {
   update(ctx, active, connected, account);
 }
 function update(ctx, pro, connected = false, account, signInAgain = false) {
-  const effectivePro = pro || Boolean(ctx.appleTx?.transactionId);
+  ctx.ownsAll = pro;
+  if (!connected && !signInAgain)
+    ctx.pieces = [];
+  const piece = pro ? void 0 : coveredBy(ctx);
+  const item = ctx.kit.config.pieces && {
+    chosen: Boolean(currentPiece(ctx)),
+    owned: pro,
+    count: ctx.pieces.filter((paid) => paid.expiresAt > Date.now()).length
+  };
+  const effectivePro = pro || Boolean(piece) || Boolean(ctx.appleTx?.transactionId);
   const cleanAccount = (connected || signInAgain) && account ? account : void 0;
-  const subscription = pro ? ctx.subscription : void 0;
-  const refundEligibleUntil = pro && !subscription?.renews ? ctx.refundEligibleUntil : void 0;
+  const subscription = pro ? ctx.subscription : piece && { expiresAt: piece.expiresAt, renews: false, trial: false };
+  const refundEligibleUntil = (pro || item?.count) && !subscription?.renews ? ctx.refundEligibleUntil : void 0;
   const needsEmailLink = connected && !signInAgain && ctx.needsEmailLink === true;
   const signInNotKept = connected && ctx.storage.temporary?.() === true;
   const pricing = ctx.pricing;
-  if (ctx.current.pro === effectivePro && Boolean(ctx.current.connected) === connected && ctx.current.account === cleanAccount && Boolean(ctx.current.signInAgain) === signInAgain && Boolean(ctx.current.needsEmailLink) === needsEmailLink && Boolean(ctx.current.signInNotKept) === signInNotKept && ctx.current.expiresAt === subscription?.expiresAt && ctx.current.renews === subscription?.renews && Boolean(ctx.current.trial) === Boolean(subscription?.trial) && ctx.current.refundEligibleUntil === refundEligibleUntil && JSON.stringify(ctx.current.newVersion) === JSON.stringify(ctx.newVersion) && JSON.stringify(ctx.current.pricing) === JSON.stringify(pricing))
+  if (ctx.current.pro === effectivePro && Boolean(ctx.current.connected) === connected && ctx.current.account === cleanAccount && Boolean(ctx.current.signInAgain) === signInAgain && Boolean(ctx.current.needsEmailLink) === needsEmailLink && Boolean(ctx.current.signInNotKept) === signInNotKept && ctx.current.expiresAt === subscription?.expiresAt && ctx.current.renews === subscription?.renews && Boolean(ctx.current.trial) === Boolean(subscription?.trial) && ctx.current.refundEligibleUntil === refundEligibleUntil && JSON.stringify(ctx.current.item) === JSON.stringify(item) && JSON.stringify(ctx.current.newVersion) === JSON.stringify(ctx.newVersion) && JSON.stringify(ctx.current.pricing) === JSON.stringify(pricing))
     return;
   ctx.current = {
     pro: effectivePro,
@@ -10801,6 +10949,7 @@ function update(ctx, pro, connected = false, account, signInAgain = false) {
     ...signInNotKept && { signInNotKept: true },
     ...subscription && { expiresAt: subscription.expiresAt, renews: subscription.renews, ...subscription.trial && { trial: true } },
     ...refundEligibleUntil !== void 0 && { refundEligibleUntil },
+    ...item && { item },
     ...pricing && { pricing },
     ...ctx.newVersion && { newVersion: ctx.newVersion },
     ...ctx.lastSignIn && { lastSignIn: ctx.lastSignIn }
@@ -10814,6 +10963,11 @@ function notify(ctx) {
     } catch {
     }
   }
+}
+function followPiece(ctx) {
+  if (!ctx.kit.config.pieces)
+    return;
+  update(ctx, ctx.ownsAll, Boolean(ctx.current.connected), ctx.current.account, Boolean(ctx.current.signInAgain));
 }
 async function sessionChangedElsewhere(ctx) {
   if (ctx.sessionStamp === void 0 || ctx.ownWrites > 0)
@@ -10842,12 +10996,15 @@ async function rememberProCheck(ctx, token, active, account) {
     if (record2.token !== token)
       return;
     const at2 = typeof record2.proVerifiedAt === "number" ? record2.proVerifiedAt : void 0;
-    if (active ? at2 !== void 0 && Date.now() - at2 < PRO_RECHECK_STAMP_MS && at2 <= Date.now() : at2 === void 0)
+    const pieces = !ctx.ownsAll && ctx.pieces.length ? ctx.pieces : void 0;
+    active ||= Boolean(pieces);
+    const unchanged = JSON.stringify(record2.proPieces) === JSON.stringify(pieces);
+    if (active ? unchanged && at2 !== void 0 && Date.now() - at2 < PRO_RECHECK_STAMP_MS && at2 <= Date.now() : at2 === void 0)
       return;
     if (version2 !== ctx.generation || ctx.disposed || await storageStamp(ctx.storage) !== before)
       return;
-    const { proVerifiedAt: _at, proAccount: _account, ...rest } = record2;
-    await ctx.storage.write(JSON.stringify(active ? { ...rest, proVerifiedAt: Date.now(), ...account && { proAccount: account } } : rest));
+    const { proVerifiedAt: _at, proAccount: _account, proPieces: _pieces, ...rest } = record2;
+    await ctx.storage.write(JSON.stringify(active ? { ...rest, proVerifiedAt: Date.now(), ...pieces && { proPieces: pieces }, ...account && { proAccount: account } } : rest));
   }).catch(() => {
   });
 }
@@ -10878,7 +11035,7 @@ async function settlePendingToken(ctx, record2, version2) {
     const { pendingToken: _token, pendingCheckoutUrl, ...kept } = latest;
     let next = kept;
     if (promote) {
-      const { checkoutUrl: _url2, cookie: _cookie, proVerifiedAt: _at, proAccount: _account, ...rest } = kept;
+      const { checkoutUrl: _url2, cookie: _cookie, proVerifiedAt: _at, proAccount: _account, proPieces: _pieces, ...rest } = kept;
       next = { ...rest, token: pending, ...typeof pendingCheckoutUrl === "string" && { checkoutUrl: pendingCheckoutUrl } };
     }
     await ctx.storage.write(JSON.stringify(next));
@@ -10901,7 +11058,7 @@ function refresh(ctx) {
         ctx.pricing = void 0;
         update(ctx, false);
       }
-      const livePricing = await resolveLivePricing(origin, ctx.kit.config.id);
+      const livePricing = await resolveLivePricing(origin, ctx.kit.config.id, Boolean(ctx.kit.config.pieces));
       if (version2 !== ctx.generation || ctx.disposed)
         return;
       if (livePricing)
@@ -10922,7 +11079,7 @@ function refresh(ctx) {
       token = record2.token;
       const verifiedAt = record2.proVerifiedAt;
       if (typeof verifiedAt === "number" && verifiedAt <= Date.now() + CLOCK_SKEW_MS && Date.now() - verifiedAt < OFFLINE_PRO_GRACE_MS) {
-        offlinePro = { ...typeof record2.proAccount === "string" && { account: record2.proAccount.slice(0, 64) } };
+        offlinePro = { ...ctx.kit.config.pieces && Array.isArray(record2.proPieces) && { pieces: readPieces(record2.proPieces) }, ...typeof record2.proAccount === "string" && { account: record2.proAccount.slice(0, 64) } };
       }
       const response = await entitlement(origin, record2.token);
       if (version2 !== ctx.generation || ctx.disposed)
@@ -10946,7 +11103,9 @@ function refresh(ctx) {
         }
         if (offlinePro) {
           ctx.lastCheck = Date.now();
-          return update(ctx, true, false, offlinePro.account, true);
+          if (offlinePro.pieces)
+            ctx.pieces = offlinePro.pieces;
+          return update(ctx, !offlinePro.pieces, false, offlinePro.account, true);
         }
         token = void 0;
         return await writeSession(ctx, async () => {
@@ -10978,13 +11137,15 @@ function refresh(ctx) {
       applyEntitlement(ctx, state);
       if (state.connected === true || state.pending !== true)
         await rememberProCheck(ctx, record2.token, serverSaysPro(ctx, state), ctx.current.account);
-      delay = state.active !== true && (state.pending === true || Date.now() < ctx.fastPollUntil) ? 2500 : 6e4;
+      delay = !unlocks(ctx, state) && (state.pending === true || Date.now() < ctx.fastPollUntil) ? 2500 : 6e4;
     } catch {
       if (version2 === ctx.generation)
         ctx.retryAfter = Date.now() + (Date.now() < ctx.fastPollUntil ? 2e3 : 3e4);
-      if (version2 === ctx.generation && offlinePro)
-        update(ctx, true, true, offlinePro.account);
-      else if (version2 === ctx.generation && Date.now() - ctx.lastCheck > 15 * 6e4)
+      if (version2 === ctx.generation && offlinePro) {
+        if (offlinePro.pieces)
+          ctx.pieces = offlinePro.pieces;
+        update(ctx, !offlinePro.pieces, true, offlinePro.account);
+      } else if (version2 === ctx.generation && Date.now() - ctx.lastCheck > 15 * 6e4)
         update(ctx, false);
     } finally {
       if (version2 === ctx.generation && token)
@@ -11114,17 +11275,20 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
       checkoutUrl = flow.url;
       if (ctx.pendingCheckout === flow)
         ctx.pendingCheckout = void 0;
-      const orderRes = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, {}, token, cookie, flowLocale, explicitFlowLoc).catch(() => null);
+      const piece = currentPiece(ctx);
+      const ordered = piece ? { piece: piece.key } : {};
+      const orderRes = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, piece ? { item: piece } : {}, token, cookie, flowLocale, explicitFlowLoc).catch(() => null);
       if (orderRes?.ok) {
         cookie = mergeCookies(cookie, orderRes);
         const orderData = await orderRes.json().catch(() => null);
         if (orderData && typeof orderData === "object") {
           if (orderData.active === true) {
-            ctx.cachedOrder = { at: Date.now(), origin, locale: flowLocale, result: { status: "active", state: ctx.current } };
+            ctx.cachedOrder = { at: Date.now(), ...ordered, origin, locale: flowLocale, result: { status: "active", state: ctx.current } };
           } else if (typeof orderData.qr === "string" && orderData.qr) {
             const qr2 = orderData.qr.startsWith("data:image/") ? orderData.qr : "data:image/png;base64," + orderData.qr;
             ctx.cachedOrder = {
               at: Date.now(),
+              ...ordered,
               origin,
               locale: flowLocale,
               result: {
@@ -11135,7 +11299,7 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
               }
             };
           } else if (typeof orderData.checkoutUrl === "string" && /^https:\/\//.test(orderData.checkoutUrl)) {
-            ctx.cachedOrder = { at: Date.now(), origin, locale: flowLocale, result: { status: "redirect", url: orderData.checkoutUrl } };
+            ctx.cachedOrder = { at: Date.now(), ...ordered, origin, locale: flowLocale, result: { status: "redirect", url: orderData.checkoutUrl } };
           }
         }
       }
@@ -11169,7 +11333,7 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
     } else if (!checkoutUrl) {
       return phoneFailure();
     }
-    const orderSaidActive = ctx.cachedOrder?.origin === origin && Date.now() - ctx.cachedOrder.at < 8e3 && ctx.cachedOrder.result.status === "active";
+    const orderSaidActive = !ctx.kit.config.pieces && ctx.cachedOrder?.origin === origin && Date.now() - ctx.cachedOrder.at < 8e3 && ctx.cachedOrder.result.status === "active";
     if (orderSaidActive)
       state.active = true;
     const localTx = await loadApplePurchase(ctx);
@@ -11178,7 +11342,7 @@ async function signInByPhone(ctx, phone, code, localeHint, wechatTransactionId) 
         state.active = true;
       }
     }
-    if (!checkoutUrl && state.active !== true && await mustPayFirst(ctx)) {
+    if (!checkoutUrl && !paidForAnything(ctx, state) && await mustPayFirst(ctx)) {
       await rememberSignIn(ctx, phone);
       if (ctx.appleIap) {
         const cleanAccount = typeof state.account === "string" && state.account.trim() ? state.account.trim().slice(0, 64) : maskPhone(phone);
@@ -11361,6 +11525,14 @@ async function refundOrder(ctx) {
       return { ok: false, reason: "unavailable" };
     delete ctx.refundEligibleUntil;
     delete ctx.subscription;
+    if (ctx.kit.config.pieces) {
+      ctx.pieces = [];
+      const left = await entitlement(origin, token).then((answer2) => answer2.ok ? answer2.json() : null).catch(() => null);
+      if (left?.connected === true) {
+        ctx.pieces = readPieces(left.items);
+      }
+    }
+    ctx.ownsAll = false;
     await rememberProCheck(ctx, token, false);
     update(ctx, false, Boolean(ctx.current.connected), ctx.current.account, Boolean(ctx.current.signInAgain));
     return { ok: true, status: "refunded", state: ctx.current, ...amountFen !== void 0 && { amountFen } };
@@ -11403,6 +11575,7 @@ async function connect2(ctx, mode, localeHint) {
   expectPurchase(ctx);
   const origin = billingOrigin(ctx.kit, ctx.getOrigin());
   const loc = clientLocale(ctx.kit, localeHint);
+  const piece = mode === "buy" ? pieceRequest(ctx) : {};
   const version2 = ctx.generation;
   let existingToken;
   try {
@@ -11416,7 +11589,7 @@ async function connect2(ctx, mode, localeHint) {
   }
   const create = (path, body) => accountLinkRequest(ctx.kit, origin, path, body, loc, existingToken);
   let legacy = false;
-  let response = await (mode === "restore" ? create("restore-connections", { product: ctx.kit.config.id }) : create("connections", { product: ctx.kit.config.id, mode, locale: loc }));
+  let response = await (mode === "restore" ? create("restore-connections", { product: ctx.kit.config.id }) : create("connections", { product: ctx.kit.config.id, mode, locale: loc, ...piece }));
   if (mode === "restore" && !ctx.loginOnly && response.status === 404) {
     legacy = true;
     response = await create("connections", { product: ctx.kit.config.id, mode, locale: loc });
@@ -11465,7 +11638,8 @@ async function orderPro(ctx, localeHint, options) {
   const origin = billingOrigin(ctx.kit, ctx.getOrigin());
   const paymentLocale = options?.paymentLocale === "zh" || options?.paymentLocale === "en" ? options.paymentLocale : void 0;
   const loc = paymentLocale ?? clientLocale(ctx.kit, localeHint);
-  if (ctx.cachedOrder && ctx.cachedOrder.origin === origin && ctx.cachedOrder.locale === loc && Date.now() - ctx.cachedOrder.at < 8e3) {
+  const piece = pieceRequest(ctx);
+  if (ctx.cachedOrder && ctx.cachedOrder.piece === piece.item?.key && ctx.cachedOrder.origin === origin && ctx.cachedOrder.locale === loc && Date.now() - ctx.cachedOrder.at < 8e3) {
     const hit = ctx.cachedOrder.result;
     ctx.cachedOrder = void 0;
     if (ctx.current.pro)
@@ -11485,17 +11659,17 @@ async function orderPro(ctx, localeHint, options) {
     const rights = await entitlement(origin, record2.token).catch(() => null);
     if (rights?.ok) {
       const ent = await rights.json().catch(() => null);
-      if (ent && ent.active === true) {
+      if (ent && unlocks(ctx, ent)) {
         applyEntitlement(ctx, ent);
-        if (serverSaysPro(ctx, ent))
-          await rememberProCheck(ctx, record2.token, true, ctx.current.account);
+        if (serverSaysPro(ctx, ent) || ctx.pieces.length)
+          await rememberProCheck(ctx, record2.token, serverSaysPro(ctx, ent), ctx.current.account);
         schedule(ctx, 6e4);
         return { status: "active", state: ctx.current };
       }
     }
   }
   const requestOrder = async (checkoutUrl, token, cookie, persist) => {
-    const res = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, options?.prepared ? { prepared: true } : {}, token, cookie, localeHint, paymentLocale);
+    const res = await checkoutPost(ctx.kit, checkoutUrl, "order", origin, { ...options?.prepared && { prepared: true }, ...piece }, token, cookie, localeHint, paymentLocale);
     if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410)
       return null;
     if (!res.ok)
@@ -11518,8 +11692,11 @@ async function orderPro(ctx, localeHint, options) {
       if (rights?.ok) {
         const ent = await rights.json();
         applyEntitlement(ctx, ent);
-        if (serverSaysPro(ctx, ent))
-          await rememberProCheck(ctx, token, true, ctx.current.account);
+        if (serverSaysPro(ctx, ent) || ctx.pieces.length)
+          await rememberProCheck(ctx, token, serverSaysPro(ctx, ent), ctx.current.account);
+      } else if (piece.item) {
+        ctx.pieces = [...ctx.pieces, { ...piece.item, expiresAt: Date.now() + 24 * 60 * 6e4 }];
+        update(ctx, false, true, ctx.current.account);
       } else
         update(ctx, true, true, ctx.current.account);
       schedule(ctx, 6e4);
@@ -11750,7 +11927,7 @@ function createLicenseKit(config3) {
       appleIap
     });
     asked(ctx);
-    return {
+    const service = {
       async state(options) {
         asked(ctx);
         await (ctx.trial ??= startTrial(ctx));
@@ -11761,6 +11938,7 @@ function createLicenseKit(config3) {
         }
         if (Date.now() - ctx.lastCheck >= interval && Date.now() >= ctx.retryAfter)
           await refresh(ctx);
+        followPiece(ctx);
         await parkUnpaidSession(ctx);
         await ctx.reviewCounting;
         if (options?.forUi && ctx.reviewDue && hasAccess(ctx.current)) {
@@ -11784,6 +11962,12 @@ function createLicenseKit(config3) {
       },
       cancelSubscription: () => cancelSubscription(ctx),
       refundOrder: () => refundOrder(ctx),
+      ...config3.pieces && {
+        async covers(piece) {
+          await service.state();
+          return ctx.ownsAll || Boolean(ctx.appleTx?.transactionId) || Boolean(coveredBy(ctx, ctx.pieces, piece));
+        }
+      },
       deactivate: () => deactivate(ctx),
       trialStartedNow: () => ctx.trialStartedNow === true,
       onChange(listener) {
@@ -11808,6 +11992,7 @@ function createLicenseKit(config3) {
         ctx.listeners.clear();
       }
     };
+    return service;
   }
   return {
     licenseService,
@@ -11929,6 +12114,7 @@ function stateFields(state) {
     ...state.signInNotKept === true && { signInNotKept: true },
     ...typeof state.expiresAt === "number" && Number.isFinite(state.expiresAt) && { expiresAt: state.expiresAt, renews: state.renews === true, ...state.trial === true && { trial: true } },
     ...typeof state.refundEligibleUntil === "number" && Number.isFinite(state.refundEligibleUntil) && { refundEligibleUntil: state.refundEligibleUntil },
+    ...state.item && { item: { chosen: state.item.chosen === true, owned: state.item.owned === true, count: Number(state.item.count) || 0 } },
     ...pricing && { pricing },
     ...newVersion2 && { newVersion: newVersion2 },
     ...state.reviewPrompt === true && { reviewPrompt: true },
@@ -12368,10 +12554,8 @@ var import_node_path16 = require("node:path");
 
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
-var NO_ADS_HOSTS = /* @__PURE__ */ new Set([...NO_PURCHASE_HOSTS, "claude", "claude-code", "claude-desktop"]);
 var key = (host) => (host ?? "").trim().toLowerCase();
 var purchaseAllowed = (host) => !NO_PURCHASE_HOSTS.has(key(host));
-var adsAllowed = (host) => !NO_ADS_HOSTS.has(key(host));
 var planPage = (locale) => locale === "zh" ? "https://www.zhiyuanv.com/domcraft.html" : "https://www.zhiyuanv.com/en/domcraft.html";
 
 // src/product.ts
@@ -12381,7 +12565,7 @@ var import_node_path17 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.10",
+  version: "0.3.11",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -12514,7 +12698,7 @@ function createAccount(product = PRODUCT) {
         completed,
         enabled(binding) {
           asked = binding.service;
-          return adsAllowed(binding.host);
+          return true;
         }
       };
     },
@@ -55389,7 +55573,7 @@ function createMcpServer(options = {}) {
     async () => {
       let url2 = options.panelUrl ? await options.panelUrl() : "http://127.0.0.1:0/";
       const host = hostName();
-      if (host && (!purchaseAllowed(host) || !adsAllowed(host))) url2 += `?host=${encodeURIComponent(host)}`;
+      if (host && (!purchaseAllowed(host) || host.startsWith("claude"))) url2 += `?host=${encodeURIComponent(host)}`;
       return {
         content: [{ type: "text", text: `DomCraft Studio is running at ${url2}` }],
         structuredContent: { url: url2 }
