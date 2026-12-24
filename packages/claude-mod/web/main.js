@@ -182,6 +182,7 @@ var GENERATED_PRODUCTS = [
   { id: "copyreg", name: "CopyReg", homeDir: ".copyreg" },
   { id: "cvtailor", name: "CVTailor", homeDir: ".cvtailor" },
   { id: "defensedeck", name: "DefenseDeck", homeDir: ".defensedeck" },
+  { id: "demoredo", name: "DemoRedo", homeDir: ".demoredo" },
   { id: "domcraft", name: "DomCraft", homeDir: ".domcraft" },
   { id: "dubquill", name: "DubQuill", homeDir: ".dubquill" },
   { id: "exampress", name: "ExamPress", homeDir: ".exampress" },
@@ -191,6 +192,7 @@ var GENERATED_PRODUCTS = [
   { id: "invosift", name: "InvoSift", homeDir: ".invosift" },
   { id: "keepfix", name: "KeepFix", homeDir: ".keepfix" },
   { id: "livegloss", name: "LiveGloss", homeDir: ".livegloss" },
+  { id: "mockmend", name: "MockMend", homeDir: ".mockmend" },
   { id: "noterecall", name: "NoteHandoff", homeDir: ".noterecall" },
   { id: "pactpulse", name: "PactPulse", homeDir: ".pactpulse" },
   { id: "paperplot", name: "PaperPlot", homeDir: ".paperplot" },
@@ -2954,7 +2956,7 @@ var TEMPLATES = {
     "accountUnavailable": "\u6B64\u9762\u677F\u6682\u4E0D\u652F\u6301\u8FDE\u63A5\u8D26\u53F7\u3002",
     "buyBundle": "\u4E0D\u6253\u65AD\u601D\u8DEF\u7684AI\u7B14\u8BB0 \xB7 \u514D\u8D39\u4F7F\u7528 NoteHandoff \u2192",
     "bundleTitle": "\u4E0D\u6253\u65AD\u601D\u8DEF\u7684AI\u7B14\u8BB0 \xB7 NoteHandoff",
-    "bundleBody": "\u968F\u624B\u8BB0\u4E0B\u60F3\u6CD5\u3001\u65B9\u6848\u548C\u5F85\u529E\uFF0CAI \u81EA\u52A8\u5F52\u7C7B\uFF1B\u63D0\u95EE\u6309\u539F\u8BDD\u9010\u53E5\u6807\u660E\u51FA\u5904\u548C\u65E5\u671F\uFF1B\u5F85\u529E\u76F4\u63A5\u4EA4\u7ED9 AI",
+    "bundleBody": "\u968F\u624B\u8BB0\u81EA\u52A8\u5F52\u7C7B\uFF1BAI \u8BA8\u8BBA\u7ED3\u8BBA\u4E00\u53E5\u8BDD\u6210\u7A3F\uFF1B\u63D0\u95EE\u6309\u539F\u8BDD\u6807\u660E\u51FA\u5904\u548C\u65E5\u671F\uFF1B\u5F85\u529E\u76F4\u63A5\u4EA4\u7ED9 AI",
     "bundleTag": "\u63A8\u5E7F",
     "productPageLink": "\u{1F310} \u67E5\u770B %APP% \u5B98\u7F51\u5B8C\u6574\u529F\u80FD\u6F14\u793A\u4E0E\u5BA2\u6237\u7AEF\u4E0B\u8F7D\xA0\u2192",
     "buyPro": "\u5F00\u901A Pro\uFF08%PRICE%%PER%%TRIAL_OFFER%\uFF09",
@@ -3165,7 +3167,7 @@ var TEMPLATES = {
     "accountUnavailable": "Account connection is not available in this panel.",
     "buyBundle": "AI Notes for Focus \xB7 Use NoteHandoff free \u2192",
     "bundleTitle": "AI Notes for Focus \xB7 NoteHandoff",
-    "bundleBody": "Jot down ideas, plans and to-dos; AI files them. Answers quote your own words with source and date. Hand to-dos to AI.",
+    "bundleBody": "Jot notes with AI filing. Turn AI chat conclusions into docs in one line. Answers cite source & date. Hand to-dos to AI.",
     "bundleTag": "Promoted",
     "productPageLink": "\u{1F310} Explore %APP% official showcase, docs & downloads\xA0\u2192",
     "buyPro": "Subscribe (%PRICE%%PER%%TRIAL_OFFER%)",
@@ -3479,6 +3481,17 @@ var PASS_WORDING_ZH = [
   ["\u5373\u523B\u6C38\u4E45\u89E3\u9501\u65E0\u9650\u4F7F\u7528", "\u5373\u523B\u89E3\u9501\u4E00\u5E74"],
   ["\u5373\u523B\u6C38\u4E45\u89E3\u9501", "\u5373\u523B\u89E3\u9501\u4E00\u5E74"]
 ];
+var PASS_WORDING_EN = [
+  ["%PRICE% \xB7 Lifetime", "%PRICE% \xB7 One year"],
+  ["%PRICE% one-time", "%PRICE% for one year"],
+  [" for unlimited lifetime access", " and use it without limits"]
+];
+var PASS_ONCE_EN = {
+  accountSignedOutSub: "One payment for one year \xB7 Synced across all platforms",
+  proSubtitle: "One payment for one year \xB7 Does not renew%REFUND_SUB%",
+  wechatPayNote: "%PRICE% for one year \xB7 Does not renew%REFUND_SUB%",
+  wechatPayProduct: "%APP% Pro \xB7 One year"
+};
 var PASS_TEMPLATES = {
   zh: {
     paywallAssure: "\u5FAE\u4FE1\u626B\u7801\u4ED8\u6B3E\uFF0C\u65E0\u9700\u6CE8\u518C \xB7 \u5230\u671F\u4E0D\u81EA\u52A8\u7EED\u8D39%REFUND_SUB%",
@@ -3679,6 +3692,12 @@ function accountStrings(facts, overrides = {}) {
         for (const key2 of Object.keys(texts))
           for (const [lifetime, year] of PASS_WORDING_ZH)
             texts[key2] = texts[key2].replaceAll(lifetime, year);
+      }
+      if (!zh && !isSub) {
+        for (const key2 of Object.keys(texts))
+          for (const [lifetime, year] of PASS_WORDING_EN)
+            texts[key2] = texts[key2].replaceAll(lifetime, year);
+        Object.assign(texts, PASS_ONCE_EN);
       }
       Object.assign(texts, PASS_TEMPLATES[locale]);
     }
