@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.13 (2026-12-25)
+
+- DeepSeek Harness: the "+" page in the right sidebar now has a card for this plugin that says what it does; a click opens the plugin.
+- DeepSeek Harness: when a session moves into a Git worktree, the plugin follows it there.
+- DeepSeek Harness: introductions from several Yunfan plugins now share one card that leaves by itself and shows in at most two starts, instead of a strip per plugin.
+- Pro purchases made on the website can be synced into the plugin with one click, and members are counted correctly.
+
 ## 0.3.12 (2026-12-23)
 
 - Fixed: when an AI agent ran this tool from a conversation, the anonymous usage count was not sent. Nothing is sent from Claude, as before.

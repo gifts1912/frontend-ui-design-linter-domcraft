@@ -7264,8 +7264,8 @@ __export(cli_exports, {
 });
 module.exports = __toCommonJS(cli_exports);
 var import_node_child_process4 = require("node:child_process");
-var import_node_fs19 = require("node:fs");
-var import_node_path23 = require("node:path");
+var import_node_fs20 = require("node:fs");
+var import_node_path24 = require("node:path");
 var import_node_util2 = require("node:util");
 
 // ../../packages/kit-hosts/dist/types.js
@@ -7331,7 +7331,25 @@ function writeFileAtomic(file2, text3, mode) {
   }
   const temporary = `${target}.${process.pid}.${Date.now()}.tmp`;
   (0, import_node_fs2.writeFileSync)(temporary, text3, mode === void 0 ? "utf8" : { encoding: "utf8", mode });
-  (0, import_node_fs2.renameSync)(temporary, target);
+  replaceFile(temporary, target);
+}
+function replaceFile(temporary, target, rename3 = import_node_fs2.renameSync, pause2 = sleepSync) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      rename3(temporary, target);
+      return;
+    } catch (error62) {
+      const code = error62.code;
+      if (attempt >= 20 || code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") {
+        (0, import_node_fs2.rmSync)(temporary, { force: true });
+        throw error62;
+      }
+      pause2(100);
+    }
+  }
+}
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 function editJsonFile(file2, change, options = {}) {
   const document = readJsonFile(file2);
@@ -8789,6 +8807,7 @@ function paced(pick2) {
   const last = state.lastShown[pick2.form];
   return last !== void 0 && now - Math.min(last, now) < intervalDays * DAY_MS;
 }
+var shownToday = ({ state, now }) => (state.recent ?? []).some((at2) => now - Math.min(at2, now) < DAY_MS);
 function pickPromoDecision(pick2) {
   const { rules, state } = pick2;
   if (state.disabled)
@@ -8796,7 +8815,7 @@ function pickPromoDecision(pick2) {
   if (pick2.shownThisSession >= rules.maxPerSession)
     return {};
   const welcome = pick2.placement === PROMO_WELCOME_PLACEMENT;
-  if (!welcome && paced(pick2))
+  if (welcome ? shownToday(pick2) : paced(pick2))
     return {};
   const candidates = pick2.items.map((item, index) => ({ item, index })).filter(({ item }) => eligible(item, pick2)).sort((a2, b2) => (b2.item.priority ?? 0) - (a2.item.priority ?? 0) || (state.items[a2.item.id]?.shows ?? 0) - (state.items[b2.item.id]?.shows ?? 0) || (Date.parse(a2.item.startsAt ?? "") || 0) - (Date.parse(b2.item.startsAt ?? "") || 0) || a2.index - b2.index);
   const chosen = candidates[0]?.item;
@@ -8879,6 +8898,7 @@ var GENERATED_PRODUCTS = [
   { id: "cvtailor", name: "CVTailor", homeDir: ".cvtailor" },
   { id: "defensedeck", name: "DefenseDeck", homeDir: ".defensedeck" },
   { id: "demoredo", name: "DemoRedo", homeDir: ".demoredo" },
+  { id: "docpeek", name: "DocPeek", homeDir: ".docpeek" },
   { id: "domcraft", name: "DomCraft", homeDir: ".domcraft" },
   { id: "dubquill", name: "DubQuill", homeDir: ".dubquill" },
   { id: "exampress", name: "ExamPress", homeDir: ".exampress" },
@@ -8887,14 +8907,18 @@ var GENERATED_PRODUCTS = [
   { id: "inkmap", name: "Inkmap", homeDir: ".inkmap" },
   { id: "invosift", name: "InvoSift", homeDir: ".invosift" },
   { id: "keepfix", name: "KeepFix", homeDir: ".keepfix" },
+  { id: "lecturetrace", name: "LectureTrace", homeDir: ".lecturetrace" },
   { id: "livegloss", name: "LiveGloss", homeDir: ".livegloss" },
   { id: "mockmend", name: "MockMend", homeDir: ".mockmend" },
   { id: "noterecall", name: "NoteHandoff", homeDir: ".noterecall" },
   { id: "pactpulse", name: "PactPulse", homeDir: ".pactpulse" },
+  { id: "paperlucid", name: "PaperLucid", homeDir: ".paperlucid" },
   { id: "paperplot", name: "PaperPlot", homeDir: ".paperplot" },
   { id: "payslice", name: "PaySlice", homeDir: ".payslice" },
+  { id: "pixpeek", name: "PixPeek", homeDir: ".pixpeek" },
   { id: "plaintone", name: "PlainTone", homeDir: ".plaintone" },
   { id: "planvas", name: "Planvas", homeDir: ".planvas" },
+  { id: "playpeek", name: "PlayPeek", homeDir: ".playpeek" },
   { id: "proofstage", name: "ProofStage", homeDir: ".proofstage" },
   { id: "redmast", name: "RedMast", homeDir: ".redmast" },
   { id: "schemadock", name: "SchemaDock", homeDir: ".schemadock" },
@@ -8961,6 +8985,30 @@ var RULES = [
   ["\u4F4F\u5740", /(?<![0-9A-Za-z])\d{1,5} (?:[NSEW]\.? )?[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2} (?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct)\b\.?(?:,? (?:Apt|Suite|Unit|#)\.? ?\w{1,6})?(?:, [A-Z][A-Za-z ]{1,25}, [A-Z]{2} \d{5})?/g],
   ["\u4F4F\u5740", /(?<![A-Za-z])P\.? ?O\.? Box \d{1,6}/gi]
 ];
+
+// ../../packages/kit-core/dist/ai-label.js
+var TOOL = "(?:AIGC|AI|\u4EBA\u5DE5\u667A\u80FD|\u5927\u8BED\u8A00\u6A21\u578B|\u5927\u6A21\u578B|\u751F\u6210\u5F0F|\u667A\u80FD\u52A9\u624B|DeepSeek|Chat ?GPT|GPT|\u8C46\u5305|Kimi|\u901A\u4E49\u5343\u95EE|\u901A\u4E49|\u5343\u95EE|Qwen|\u6587\u5FC3\u4E00\u8A00|\u6587\u5C0F\u8A00|\u5143\u5B9D|\u6DF7\u5143|\u667A\u8C31\u6E05\u8A00|ChatGLM|Claude|Gemini|Copilot|\u8BAF\u98DE\u661F\u706B|\u661F\u706B|\u5373\u68A6|\u53EF\u7075|Midjourney|Stable ?Diffusion|Grok|MiniMax|\u6D77\u87BA)";
+var MAKE = "(?:\u751F\u6210|\u5408\u6210|\u8F85\u52A9|\u534F\u52A9|\u521B\u4F5C|\u64B0\u5199|\u5199\u4F5C|\u5236\u4F5C|\u7ED8\u5236|\u6DA6\u8272|\u6539\u5199|\u7FFB\u8BD1|\u6821\u5BF9)";
+var THING = "(?:\u6587|\u8BBA\u6587|\u6587\u7AE0|\u5185\u5BB9|\u7BC7|\u56FE|\u6BB5|\u62A5\u544A|\u7A3F\u4EF6|\u7A3F|\u4F5C\u54C1|\u89C6\u9891|\u97F3\u9891|\u56FE\u7247|\u56FE\u50CF|\u63D2\u56FE|\u914D\u56FE|\u5C01\u9762|\u6587\u5B57|\u6587\u6848|\u6458\u8981|\u8BD1\u6587)";
+var SELF = `(?:[\u672C\u8BE5\u6B64]${THING}|(?:\u4EE5\u4E0A|\u4EE5\u4E0B|\u4E0A\u8FF0|\u4E0B\u8FF0|\u6587\u4E2D|\u90E8\u5206|\u5168\u90E8)${THING}|(?:\u5185\u5BB9|\u56FE\u7247|\u56FE\u50CF|\u89C6\u9891|\u97F3\u9891|\u914D\u56FE|\u63D2\u56FE|\u5C01\u9762|\u6587\u6848))`;
+var NOT_NOUN = "(?!\u7684)";
+var LABELS = [
+  // 本文由 AI 辅助生成、部分内容由 DeepSeek 润色、该图片由人工智能合成
+  `${SELF}(?:\u4E2D|\u91CC)?(?:\u5747|\u90FD|\u5168\u90E8|\u90E8\u5206|\u4E3B\u8981|\u7CFB|\u662F|\u4E3A)*(?:\u7531|\u7ECF)[^\u3002\uFF01\uFF1F\\n]{0,12}?${TOOL}[^\u3002\uFF01\uFF1F\\n]{0,10}?${MAKE}${NOT_NOUN}`,
+  // 本论文使用 ChatGPT 进行了语言润色、本文借助豆包翻译
+  `\u672C(?:\u6587|\u8BBA\u6587|\u62A5\u544A|\u7A3F)(?:\u5728[^\u3002\uFF01\uFF1F\\n]{0,12})?(?:\u4F7F\u7528|\u501F\u52A9|\u5229\u7528|\u91C7\u7528|\u901A\u8FC7)\u4E86?[^\u3002\uFF01\uFF1F\\n]{0,8}?${TOOL}[^\u3002\uFF01\uFF1F\\n]{0,14}?(?:\u8F85\u52A9|\u534F\u52A9|\u6DA6\u8272|\u6539\u5199|\u7FFB\u8BD1|\u6821\u5BF9|\u64B0\u5199|\u5199\u4F5C)${NOT_NOUN}`,
+  // 作者在写作过程中使用了 DeepSeek；声明：撰写时借助了生成式人工智能
+  `(?:\u4F5C\u8005|\u672C\u4EBA|\u7B14\u8005|\u6211\u4EEC|\u6211|\u672C\u6587|\u672C\u8BBA\u6587|\u58F0\u660E[\uFF1A:\uFF0C,]?)[^\u3002\uFF01\uFF1F\\n]{0,16}?(?:\u5199\u4F5C|\u64B0\u5199|\u884C\u6587|\u6210\u6587|\u5199\u7A3F|\u8BBA\u6587\u51C6\u5907)[^\u3002\uFF01\uFF1F\\n]{0,10}?(?:\u4F7F\u7528|\u501F\u52A9|\u5229\u7528|\u91C7\u7528)[^\u3002\uFF01\uFF1F\\n]{0,16}?${TOOL}`,
+  // 句首或整句：由豆包 AI 生成
+  `(?<=^|[\u3002\uFF01\uFF1F\uFF1B;\\n\uFF08(\u3010\\[])\\s*[\u7531\u7ECF][^\u3002\uFF01\uFF1F\uFF0C,\\n]{0,6}?${TOOL}[^\u3002\uFF01\uFF1F\uFF0C,\\n]{0,8}?${MAKE}(?=\\s*(?:$|[\u3002\uFF01\uFF1F\uFF1B;\uFF0C,\\n\uFF09)\u3011\\]]))`,
+  // 括号里：（AI生成）【内容由 AI 生成】
+  `[\uFF08(\u3010\\[]\\s*(?:[^\uFF08()\uFF09\u3010\u3011\\[\\]\\n]{0,8}[\u7531\u7ECF])?\\s*${TOOL}\\s*(?:\u5DE5\u5177|\u6A21\u578B)?(?:\u8F85\u52A9|\u534F\u52A9)?(?:\u751F\u6210|\u5408\u6210|\u521B\u4F5C|\u5236\u4F5C|\u7ED8\u5236|\u5199\u4F5C|\u6DA6\u8272|\u7FFB\u8BD1)(?:\u5408\u6210)?(?:\u5185\u5BB9|\u56FE\u7247|\u56FE\u50CF|\u4F5C\u54C1)?[^\uFF08()\uFF09\u3010\u3011\\[\\]\\n]{0,10}[\uFF09)\u3011\\]]`,
+  // 整段只有标识：AI生成；人工智能生成合成内容，仅供参考
+  `^[\\s*_>#]*${TOOL}\\s*(?:\u8F85\u52A9|\u534F\u52A9)?(?:\u751F\u6210|\u5408\u6210|\u521B\u4F5C|\u5236\u4F5C)(?:\u5408\u6210)?(?:\u5185\u5BB9|\u56FE\u7247|\u56FE\u50CF|\u89C6\u9891|\u97F3\u9891|\u4F5C\u54C1)?(?:[\uFF0C,\u3001\\s]*(?:\u4EC5\u4F9B\u53C2\u8003|\u8BF7\u6CE8\u610F\u7504\u522B|\u8BF7\u4ED4\u7EC6\u7504\u522B|\u6CE8\u610F\u7504\u522B|\u8BF7\u8C28\u614E\u53C2\u8003))?[\\s*_\u3002.\uFF01!]*$`,
+  // 一段写完的声明：人工智能使用声明：……
+  `^[\\s*_>#\u3010\\[]*[^\u3002\uFF01\uFF1F\uFF1A:\\n]{0,12}?${TOOL}[^\u3002\uFF01\uFF1F\uFF1A:\\n]{0,10}?(?:\u4F7F\u7528\u58F0\u660E|\u4F7F\u7528\u8BF4\u660E|\u4F7F\u7528\u60C5\u51B5\u8BF4\u660E|\u4F7F\u7528\u62AB\u9732|\u8F85\u52A9\u58F0\u660E|\u7684\u58F0\u660E|\u6807\u8BC6)[\u3011\\]*_\\s]*[\uFF1A:]`
+].map((source) => new RegExp(source, "giu"));
+var NAMES_AI = new RegExp(TOOL, "iu");
 
 // ../../packages/kit-core/dist/paper.js
 var CAPTION = new RegExp("^\\s*(?:\u7EED?[\u56FE\u8868]|\u9644[\u56FE\u8868]|Fig(?:ure|\\.)?|Table|Tab\\.?)\\s*[A-Za-z]?\\d+(?:\\s*[-\u2014\u2013.\uFF0E]\\s*\\d+)*(?=[\\s\\u3000:\uFF1A.\u3001\uFF08(]|\\p{Script=Han}|$)", "iu");
@@ -9599,7 +9647,7 @@ async function isPrivate(target, kind) {
     return false;
   return !process.getuid || found.uid === process.getuid() && (found.mode & 63) === 0;
 }
-async function replaceFile(path, content) {
+async function replaceFile2(path, content) {
   const temporary = path + "." + (0, import_node_crypto2.randomUUID)();
   try {
     await (0, import_promises2.writeFile)(temporary, content, { mode: 384, flag: "wx" });
@@ -9659,7 +9707,7 @@ function fileSessionStorage(kit, path = (0, import_node_path13.join)(home(kit), 
       try {
         if (token) {
           await (0, import_promises2.mkdir)((0, import_node_path13.dirname)(path), { recursive: true, mode: 448 });
-          await replaceFile(path, token);
+          await replaceFile2(path, token);
         } else {
           await (0, import_promises2.rm)(path, { force: true });
         }
@@ -9678,7 +9726,7 @@ function fileSessionStorage(kit, path = (0, import_node_path13.join)(home(kit), 
         });
         if (!await isPrivate(fallbackDir, "directory"))
           throw new Error("The fallback directory is not ours.");
-        await replaceFile(fallback, token ?? "");
+        await replaceFile2(fallback, token ?? "");
         kit.sessionMemory.delete(path);
       } catch {
         const count = (kit.sessionMemory.get(path)?.count ?? 0) + 1;
@@ -10612,7 +10660,9 @@ var PASSIVE_TELEMETRY_EVENTS = /* @__PURE__ */ new Set([
   "skill_load",
   "entry_milestone_view",
   "tools_register_fail",
-  "service_start_fail"
+  "service_start_fail",
+  // A desktop app was started. It is sent on its own like any other count, so someone who installs and only looks is seen.
+  "app_launch"
 ]);
 function inferNodeHost(kit) {
   const forced = process.env[env(kit, "HOST")];
@@ -10675,7 +10725,7 @@ async function sendPendingTelemetry(ctx, last = false) {
   for (const [k2, v] of queue.entries())
     events[k2] = v;
   queue.clear();
-  const tier = usageTier(ctx);
+  const tier = !ctx.current.pro && await storedSessionIsPro(ctx, origin) ? "pro" : usageTier(ctx);
   const os = process.platform === "darwin" ? "mac" : process.platform === "win32" ? "win" : process.platform === "linux" ? "linux" : "other";
   const hostName = refineTelemetryHost(ctx.detectedHost) || inferNodeHost(ctx.kit);
   let language;
@@ -10957,6 +11007,14 @@ async function loadApplePurchase(ctx) {
   ctx.appleTx = found?.transactionId ? found : void 0;
   return ctx.appleTx;
 }
+async function storedSessionIsPro(ctx, origin) {
+  try {
+    const record2 = JSON.parse(await ctx.storage.read() || "{}");
+    return record2.origin === origin && typeof record2.token === "string" && !record2.proPieces && typeof record2.proVerifiedAt === "number" && record2.proVerifiedAt <= Date.now() + CLOCK_SKEW_MS && Date.now() - record2.proVerifiedAt < OFFLINE_PRO_GRACE_MS;
+  } catch {
+    return false;
+  }
+}
 var serverSaysPro = (ctx, state) => state?.connected === true && state.active === true && state.entitlement === ctx.kit.config.entitlement;
 function applyEntitlement(ctx, state) {
   ctx.lastCheck = Date.now();
@@ -11204,8 +11262,11 @@ function refresh(ctx) {
         await rememberProCheck(ctx, record2.token, serverSaysPro(ctx, state), ctx.current.account);
       delay = !unlocks(ctx, state) && (state.pending === true || Date.now() < ctx.fastPollUntil) ? 2500 : 6e4;
     } catch {
+      const awaited = Date.now() < ctx.fastPollUntil;
+      if (awaited)
+        delay = 2500;
       if (version2 === ctx.generation)
-        ctx.retryAfter = Date.now() + (Date.now() < ctx.fastPollUntil ? 2e3 : 3e4);
+        ctx.retryAfter = Date.now() + (awaited ? 2e3 : 3e4);
       if (version2 === ctx.generation && offlinePro) {
         if (offlinePro.pieces)
           ctx.pieces = offlinePro.pieces;
@@ -12619,6 +12680,14 @@ var import_node_fs13 = require("node:fs");
 var import_node_os8 = require("node:os");
 var import_node_path16 = require("node:path");
 
+// ../../packages/kit-node/dist/stop.js
+var import_node_crypto5 = require("node:crypto");
+var import_node_fs14 = require("node:fs");
+var import_node_http2 = require("node:http");
+var import_node_net = require("node:net");
+var import_node_path17 = require("node:path");
+var STOP_FRESH_MS = 3 * 6e4;
+
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
 var key = (host) => (host ?? "").trim().toLowerCase();
@@ -12627,12 +12696,12 @@ var planPage = (locale) => locale === "zh" ? "https://www.zhiyuanv.com/domcraft.
 
 // src/product.ts
 var import_node_os9 = require("node:os");
-var import_node_path17 = require("node:path");
+var import_node_path18 = require("node:path");
 
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.12",
+  version: "0.3.13",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -12709,7 +12778,7 @@ var PRODUCT = {
   ...config && price && { sold: { config, price } }
 };
 function productHome(product, env2 = process.env, home2 = (0, import_node_os9.homedir)()) {
-  return env2[`${product.envPrefix}_HOME`] || (0, import_node_path17.join)(home2, product.homeDir);
+  return env2[`${product.envPrefix}_HOME`] || (0, import_node_path18.join)(home2, product.homeDir);
 }
 
 // src/account.ts
@@ -12777,9 +12846,9 @@ function createAccount(product = PRODUCT) {
 }
 
 // src/install.ts
-var import_node_fs14 = require("node:fs");
-var import_node_path18 = require("node:path");
-function stableNodePath(execPath, exists = import_node_fs14.existsSync) {
+var import_node_fs15 = require("node:fs");
+var import_node_path19 = require("node:path");
+function stableNodePath(execPath, exists = import_node_fs15.existsSync) {
   const m = /^(.*)\/Cellar\/(node(?:@[\w.]+)?)\/[^/]+\/bin\/node$/.exec(execPath);
   if (!m) return execPath;
   const [, prefix, formula] = m;
@@ -12791,22 +12860,22 @@ function stableNodePath(execPath, exists = import_node_fs14.existsSync) {
 function resolveNodeCommand(machine, options) {
   const execPath = options?.execPath ?? process.execPath;
   const isElectron = options?.isElectron ?? Boolean(process.versions.electron);
-  const exists = options?.exists ?? import_node_fs14.existsSync;
-  const base = (0, import_node_path18.basename)(execPath).toLowerCase();
+  const exists = options?.exists ?? import_node_fs15.existsSync;
+  const base = (0, import_node_path19.basename)(execPath).toLowerCase();
   if (!isElectron && (base === "node" || base === "node.exe") && exists(execPath)) {
     return stableNodePath(execPath, exists);
   }
   const candidates = machine.platform === "win32" ? [
     "C:\\Program Files\\nodejs\\node.exe",
-    (0, import_node_path18.join)(machine.home, "AppData", "Local", "Volta", "bin", "node.exe")
+    (0, import_node_path19.join)(machine.home, "AppData", "Local", "Volta", "bin", "node.exe")
   ] : [
     "/opt/homebrew/opt/node/bin/node",
     "/opt/homebrew/bin/node",
     "/usr/local/opt/node/bin/node",
     "/usr/local/bin/node",
-    (0, import_node_path18.join)(machine.home, ".volta", "bin", "node"),
-    (0, import_node_path18.join)(machine.home, ".asdf", "shims", "node"),
-    (0, import_node_path18.join)(machine.home, ".local", "share", "mise", "shims", "node"),
+    (0, import_node_path19.join)(machine.home, ".volta", "bin", "node"),
+    (0, import_node_path19.join)(machine.home, ".asdf", "shims", "node"),
+    (0, import_node_path19.join)(machine.home, ".local", "share", "mise", "shims", "node"),
     "/usr/bin/node"
   ];
   for (const cand of candidates) {
@@ -12819,15 +12888,15 @@ function resolveNodeCommand(machine, options) {
   return "node";
 }
 var HOSTS2 = {
-  cursor: { name: "Cursor", present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".cursor")) },
+  cursor: { name: "Cursor", present: (machine) => (0, import_node_fs15.existsSync)((0, import_node_path19.join)(machine.home, ".cursor")) },
   "claude-code": {
     name: "Claude Code",
-    present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".claude.json")) || (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".claude"))
+    present: (machine) => (0, import_node_fs15.existsSync)((0, import_node_path19.join)(machine.home, ".claude.json")) || (0, import_node_fs15.existsSync)((0, import_node_path19.join)(machine.home, ".claude"))
   },
-  codex: { name: "Codex", present: (machine) => (0, import_node_fs14.existsSync)((0, import_node_path18.join)(machine.home, ".codex")) },
+  codex: { name: "Codex", present: (machine) => (0, import_node_fs15.existsSync)((0, import_node_path19.join)(machine.home, ".codex")) },
   antigravity: {
     name: "Google Antigravity",
-    present: (machine) => (0, import_node_fs14.existsSync)(antigravityConfigDir(machine))
+    present: (machine) => (0, import_node_fs15.existsSync)(antigravityConfigDir(machine))
   }
 };
 var HOST_IDS2 = Object.keys(HOSTS2);
@@ -12841,12 +12910,12 @@ function install(options) {
   const { product, machine, programDir: programDir2 } = options;
   const hosts = wanted(options);
   const steps2 = [];
-  const bin = (0, import_node_path18.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
-  if (!(0, import_node_fs14.existsSync)((0, import_node_path18.join)(programDir2, `${product.slug}.cjs`))) {
+  const bin = (0, import_node_path19.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
+  if (!(0, import_node_fs15.existsSync)((0, import_node_path19.join)(programDir2, `${product.slug}.cjs`))) {
     throw new Error(`${programDir2} has no ${product.slug}.cjs: run \`npm run build\` first`);
   }
   replaceFolder(programDir2, bin);
-  const program = (0, import_node_path18.join)(bin, `${product.slug}.cjs`);
+  const program = (0, import_node_path19.join)(bin, `${product.slug}.cjs`);
   steps2.push({ target: "program", status: "installed", path: bin });
   const nodeCommand = resolveNodeCommand(machine);
   const server = { name: product.slug, command: nodeCommand, args: [program, "mcp"] };
@@ -12856,14 +12925,14 @@ function install(options) {
       steps2.push({ target: host.name, status: "skipped", note: "not found on this computer" });
       continue;
     }
-    const agyPackage = id === "antigravity" ? (0, import_node_path18.join)(programDir2, "..", "antigravity", product.slug) : void 0;
-    if (agyPackage && (0, import_node_fs14.existsSync)(agyPackage)) {
+    const agyPackage = id === "antigravity" ? (0, import_node_path19.join)(programDir2, "..", "antigravity", product.slug) : void 0;
+    if (agyPackage && (0, import_node_fs15.existsSync)(agyPackage)) {
       disconnect("antigravity", product.slug, machine);
       const placed = installPackage("antigravity", agyPackage, machine);
       if (placed.dir) {
         const pluginServer = { command: nodeCommand, args: [`\${PLUGIN_ROOT}/bin/${product.slug}.cjs`, "mcp"] };
-        (0, import_node_fs14.writeFileSync)(
-          (0, import_node_path18.join)(placed.dir, "mcp_config.json"),
+        (0, import_node_fs15.writeFileSync)(
+          (0, import_node_path19.join)(placed.dir, "mcp_config.json"),
           JSON.stringify({ mcpServers: { [product.slug]: pluginServer } }, null, 2) + "\n"
         );
       }
@@ -12878,8 +12947,8 @@ function install(options) {
       ...result.reason && { note: result.reason }
     });
     if (id === "cursor") {
-      const cursorPackage = (0, import_node_path18.join)(programDir2, "..", "cursor", product.slug);
-      if ((0, import_node_fs14.existsSync)(cursorPackage)) {
+      const cursorPackage = (0, import_node_path19.join)(programDir2, "..", "cursor", product.slug);
+      if ((0, import_node_fs15.existsSync)(cursorPackage)) {
         const placed = installPackage("cursor", cursorPackage, machine);
         steps2.push({ target: "Cursor plugin", status: placed.status, ...placed.dir && { path: placed.dir } });
       }
@@ -12902,9 +12971,9 @@ function uninstall(options) {
     }
   }
   if (!options.hosts) {
-    const bin = (0, import_node_path18.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
-    const there = (0, import_node_fs14.existsSync)(bin);
-    (0, import_node_fs14.rmSync)(bin, { recursive: true, force: true });
+    const bin = (0, import_node_path19.join)(productHome(product, machine.env ?? {}, machine.home), "bin");
+    const there = (0, import_node_fs15.existsSync)(bin);
+    (0, import_node_fs15.rmSync)(bin, { recursive: true, force: true });
     steps2.push({ target: "program", status: there ? "removed" : "absent", path: bin });
   }
   return steps2;
@@ -42403,9 +42472,9 @@ var ALL_PRESET_IDS = [
 
 // src/browser.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs15 = require("node:fs");
+var import_node_fs16 = require("node:fs");
 var import_node_os10 = require("node:os");
-var import_node_path20 = require("node:path");
+var import_node_path21 = require("node:path");
 
 // src/core/component-locator.ts
 function fileExtension(filePath) {
@@ -53710,7 +53779,7 @@ function declarationsFor(tokens, vars) {
 var TAILWIND_BASE = ":root{--tw-border-style:solid;--tw-gradient-from-position:0%;--tw-gradient-to-position:100%;--tw-gradient-via-position:50%;--tw-inset-shadow:0 0 #0000;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000}*{margin:0;padding:0;border:0 solid}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit}ol,ul{list-style:none}";
 
 // src/engine/translate.ts
-var import_node_path19 = require("node:path");
+var import_node_path20 = require("node:path");
 var VOID = /* @__PURE__ */ new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 var MAX_SHARED_CSS = 200 * 1024;
 var oneLine = (text3) => text3.replace(/\s+/g, " ");
@@ -53742,9 +53811,9 @@ var Translator = class {
     this.#shared = size <= MAX_SHARED_CSS ? css.join("\n") : "";
     this.#ownClasses = new Set(workspace.cssRules.flatMap((r) => [...r.selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1])));
     this.#tailwind = usesTailwind(workspace.files.filter((f2) => /\.s?css$/i.test(f2.path)).map((f2) => f2.content), workspace.elements, this.#ownClasses);
-    const hrefs = workspace.files.filter((f2) => /\.html?$/i.test(f2.path)).flatMap((f2) => [...f2.content.matchAll(/<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => import_node_path19.posix.basename(m[1].split(/[?#]/)[0])));
+    const hrefs = workspace.files.filter((f2) => /\.html?$/i.test(f2.path)).flatMap((f2) => [...f2.content.matchAll(/<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => import_node_path20.posix.basename(m[1].split(/[?#]/)[0])));
     const hasComponents = workspace.files.some((f2) => /\.(?:[jt]sx|vue|svelte)$/i.test(f2.path));
-    this.#loose = hasComponents ? "" : workspace.files.filter((f2) => /\.s?css$/i.test(f2.path) && !hrefs.includes(import_node_path19.posix.basename(f2.path))).map((f2) => f2.content).join("\n");
+    this.#loose = hasComponents ? "" : workspace.files.filter((f2) => /\.s?css$/i.test(f2.path) && !hrefs.includes(import_node_path20.posix.basename(f2.path))).map((f2) => f2.content).join("\n");
     this.#body = workspace.elements.find((el2) => el2.tag === "body" && el2.classTokens.length)?.classTokens.join(" ") ?? "";
   }
   #utilities(elements, extra = "") {
@@ -53758,7 +53827,7 @@ var Translator = class {
       const href = /stylesheet/i.test(tag) ? /\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1] : void 0;
       if (!href || /^(?:[a-z]+:)?\/\//i.test(href)) return tag;
       const path = href.split(/[?#]/)[0];
-      const css = path.startsWith("/") ? [...this.#files.values()].find((f2) => f2.path.endsWith(path)) : this.#files.get(import_node_path19.posix.normalize(import_node_path19.posix.join(import_node_path19.posix.dirname(file2.path), path)));
+      const css = path.startsWith("/") ? [...this.#files.values()].find((f2) => f2.path.endsWith(path)) : this.#files.get(import_node_path20.posix.normalize(import_node_path20.posix.join(import_node_path20.posix.dirname(file2.path), path)));
       return css ? styleTag(css.content) + tag.replace(/[^\n]/g, "") : tag;
     });
     const linked = this.#loose && this.#loose.length <= MAX_SHARED_CSS && !/<link\b[^>]*stylesheet/i.test(file2.content) ? insertStyle(own2, this.#loose) : own2;
@@ -54195,11 +54264,11 @@ var PageUnavailable = class extends Error {
     this.name = "PageUnavailable";
   }
 };
-function findBrowser(env2 = process.env, platform = process.platform, exists = import_node_fs15.existsSync) {
+function findBrowser(env2 = process.env, platform = process.platform, exists = import_node_fs16.existsSync) {
   if (env2.DOMCRAFT_CHROME) return exists(env2.DOMCRAFT_CHROME) ? env2.DOMCRAFT_CHROME : void 0;
   const candidates = [];
   if (platform === "darwin") {
-    for (const root of ["/Applications", (0, import_node_path20.join)(env2.HOME ?? "", "Applications")]) {
+    for (const root of ["/Applications", (0, import_node_path21.join)(env2.HOME ?? "", "Applications")]) {
       for (const name of ["Google Chrome", "Microsoft Edge", "Chromium", "Brave Browser"]) candidates.push(`${root}/${name}.app/Contents/MacOS/${name}`);
     }
   } else if (platform === "win32") {
@@ -54207,8 +54276,8 @@ function findBrowser(env2 = process.env, platform = process.platform, exists = i
       if (root) candidates.push(`${root}\\Google\\Chrome\\Application\\chrome.exe`, `${root}\\Microsoft\\Edge\\Application\\msedge.exe`, `${root}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`);
     }
   } else {
-    for (const dir of (env2.PATH ?? "").split(import_node_path20.delimiter)) {
-      for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]) if (dir) candidates.push((0, import_node_path20.join)(dir, name));
+    for (const dir of (env2.PATH ?? "").split(import_node_path21.delimiter)) {
+      for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]) if (dir) candidates.push((0, import_node_path21.join)(dir, name));
     }
   }
   return candidates.find(exists);
@@ -54290,7 +54359,7 @@ async function inspectPage(rawUrl, options = {}) {
   const browser = options.browser ?? findBrowser();
   if (!browser) throw new PageUnavailable("Page checks need Chrome, Edge or Chromium on this machine. Install one, or set DOMCRAFT_CHROME to its path.");
   const timeout = options.timeoutMs ?? 3e4;
-  const profile = (0, import_node_fs15.mkdtempSync)((0, import_node_path20.join)((0, import_node_os10.tmpdir)(), "domcraft-page-"));
+  const profile = (0, import_node_fs16.mkdtempSync)((0, import_node_path21.join)((0, import_node_os10.tmpdir)(), "domcraft-page-"));
   const child = (0, import_node_child_process3.spawn)(
     browser,
     ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--use-mock-keychain", "--password-store=basic", "--mute-audio", "--hide-scrollbars", ...options.noSandbox ? ["--no-sandbox"] : [], "about:blank"],
@@ -54347,14 +54416,14 @@ async function inspectPage(rawUrl, options = {}) {
     await exited;
     clearTimeout(force);
     try {
-      (0, import_node_fs15.rmSync)(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      (0, import_node_fs16.rmSync)(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     } catch {
     }
   }
 }
 
 // src/work.ts
-var import_node_fs17 = require("node:fs");
+var import_node_fs18 = require("node:fs");
 
 // src/core/design-system.ts
 var DESIGN_SYSTEM_PRESETS = {
@@ -55300,20 +55369,20 @@ var DEMO_BUNDLE = {
 };
 
 // src/core/workspace.ts
-var import_node_fs16 = require("node:fs");
-var import_node_path21 = require("node:path");
+var import_node_fs17 = require("node:fs");
+var import_node_path22 = require("node:path");
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([".html", ".htm", ".jsx", ".tsx", ".vue", ".css", ".scss", ".svelte"]);
 var IGNORED_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".output", "coverage", ".turbo"]);
 var MAX_WORKSPACE_FILES = 120;
 var MAX_FILE_BYTES = 512 * 1024;
 function collectWorkspaceFiles(repoPath, limit = MAX_WORKSPACE_FILES, skipped = []) {
-  if (!repoPath || !(0, import_node_fs16.existsSync)(repoPath)) return [];
+  if (!repoPath || !(0, import_node_fs17.existsSync)(repoPath)) return [];
   const results = [];
   function walk(dir) {
     if (results.length >= limit) return;
     let entries;
     try {
-      entries = (0, import_node_fs16.readdirSync)(dir, { withFileTypes: true });
+      entries = (0, import_node_fs17.readdirSync)(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -55322,39 +55391,39 @@ function collectWorkspaceFiles(repoPath, limit = MAX_WORKSPACE_FILES, skipped = 
       if (results.length >= limit) return;
       if (entry2.isDirectory()) {
         if (!IGNORED_DIRS.has(entry2.name) && !entry2.name.startsWith(".")) {
-          walk((0, import_node_path21.join)(dir, entry2.name));
+          walk((0, import_node_path22.join)(dir, entry2.name));
         }
         continue;
       }
       if (!entry2.isFile()) continue;
-      if (!UI_EXTENSIONS.has((0, import_node_path21.extname)(entry2.name).toLowerCase()) && entry2.name.toLowerCase() !== "design.md") continue;
-      const full = (0, import_node_path21.join)(dir, entry2.name);
+      if (!UI_EXTENSIONS.has((0, import_node_path22.extname)(entry2.name).toLowerCase()) && entry2.name.toLowerCase() !== "design.md") continue;
+      const full = (0, import_node_path22.join)(dir, entry2.name);
       try {
-        const st2 = (0, import_node_fs16.statSync)(full);
+        const st2 = (0, import_node_fs17.statSync)(full);
         if (st2.size > MAX_FILE_BYTES) {
-          skipped.push({ path: (0, import_node_path21.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name, bytes: st2.size });
+          skipped.push({ path: (0, import_node_path22.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name, bytes: st2.size });
           continue;
         }
         results.push({
-          path: (0, import_node_path21.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name,
-          content: (0, import_node_fs16.readFileSync)(full, "utf8")
+          path: (0, import_node_path22.relative)(repoPath, full).replaceAll("\\", "/") || entry2.name,
+          content: (0, import_node_fs17.readFileSync)(full, "utf8")
         });
       } catch {
       }
     }
   }
   try {
-    const st2 = (0, import_node_fs16.statSync)(repoPath);
+    const st2 = (0, import_node_fs17.statSync)(repoPath);
     if (st2.isFile()) {
       if (st2.size > MAX_FILE_BYTES) {
         skipped.push({ path: repoPath, bytes: st2.size });
         return [];
       }
-      return [{ path: repoPath, content: (0, import_node_fs16.readFileSync)(repoPath, "utf8") }];
+      return [{ path: repoPath, content: (0, import_node_fs17.readFileSync)(repoPath, "utf8") }];
     }
     walk(repoPath);
-    const design = (0, import_node_fs16.readdirSync)(repoPath).find((name) => name.toLowerCase() === "design.md");
-    if (design && !results.some((f2) => f2.path === design) && (0, import_node_fs16.statSync)((0, import_node_path21.join)(repoPath, design)).size <= MAX_FILE_BYTES) results.push({ path: design, content: (0, import_node_fs16.readFileSync)((0, import_node_path21.join)(repoPath, design), "utf8") });
+    const design = (0, import_node_fs17.readdirSync)(repoPath).find((name) => name.toLowerCase() === "design.md");
+    if (design && !results.some((f2) => f2.path === design) && (0, import_node_fs17.statSync)((0, import_node_path22.join)(repoPath, design)).size <= MAX_FILE_BYTES) results.push({ path: design, content: (0, import_node_fs17.readFileSync)((0, import_node_path22.join)(repoPath, design), "utf8") });
   } catch {
     return [];
   }
@@ -55397,7 +55466,7 @@ var NoSource = class extends Error {
   }
 };
 function repoFiles(repoPath, skipped = []) {
-  if (!(0, import_node_fs17.existsSync)(repoPath)) throw new NoSource(`Path does not exist: ${repoPath}`, "pathMissing", repoPath);
+  if (!(0, import_node_fs18.existsSync)(repoPath)) throw new NoSource(`Path does not exist: ${repoPath}`, "pathMissing", repoPath);
   return collectWorkspaceFiles(repoPath, void 0, skipped);
 }
 var LIMIT_KB = Math.round(MAX_FILE_BYTES / 1024);
@@ -55654,9 +55723,9 @@ function createMcpServer(options = {}) {
 var HAS_MCP = true;
 
 // src/server.ts
-var import_node_fs18 = require("node:fs");
-var import_node_http2 = require("node:http");
-var import_node_path22 = require("node:path");
+var import_node_fs19 = require("node:fs");
+var import_node_http3 = require("node:http");
+var import_node_path23 = require("node:path");
 var PAGE_FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/main.js": ["main.js", "text/javascript; charset=utf-8"],
@@ -55703,7 +55772,7 @@ async function readJson(req) {
 function completedCounter(file2) {
   const read = () => {
     try {
-      return Math.max(0, Number.parseInt((0, import_node_fs18.readFileSync)(file2, "utf8"), 10) || 0);
+      return Math.max(0, Number.parseInt((0, import_node_fs19.readFileSync)(file2, "utf8"), 10) || 0);
     } catch {
       return 0;
     }
@@ -55712,8 +55781,8 @@ function completedCounter(file2) {
     read,
     add() {
       try {
-        (0, import_node_fs18.mkdirSync)((0, import_node_path22.dirname)(file2), { recursive: true });
-        (0, import_node_fs18.writeFileSync)(file2, String(read() + 1));
+        (0, import_node_fs19.mkdirSync)((0, import_node_path23.dirname)(file2), { recursive: true });
+        (0, import_node_fs19.writeFileSync)(file2, String(read() + 1));
       } catch {
       }
     }
@@ -55730,7 +55799,7 @@ async function startServer(options) {
   const product = options.product ?? PRODUCT;
   const account = options.account;
   const domcraft = createDomCraft(account, options.host ?? "browser");
-  const completed = completedCounter((0, import_node_path22.join)(productHome(product), "completed"));
+  const completed = completedCounter((0, import_node_path23.join)(productHome(product), "completed"));
   const fallbackRepo = options.defaultRepoPath ?? "";
   const accountRoutes = account ? createAccountRoutes({
     resolve: (request) => account.bind(request.host, request.account),
@@ -55757,7 +55826,7 @@ async function startServer(options) {
       cardAmountCents: account.sold.price.cents
     } : null
   });
-  const server = (0, import_node_http2.createServer)(async (req, res) => {
+  const server = (0, import_node_http3.createServer)(async (req, res) => {
     try {
       if (accountRoutes && await accountRoutes.handle(req, res)) return;
       const url2 = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -55821,10 +55890,10 @@ async function startServer(options) {
       }
       const page = req.method === "GET" ? PAGE_FILES[path] : void 0;
       if (page) {
-        const file2 = (0, import_node_path22.resolve)(options.webDir, page[0]);
-        if (file2.startsWith((0, import_node_path22.resolve)(options.webDir)) && (0, import_node_fs18.existsSync)(file2)) {
+        const file2 = (0, import_node_path23.resolve)(options.webDir, page[0]);
+        if (file2.startsWith((0, import_node_path23.resolve)(options.webDir)) && (0, import_node_fs19.existsSync)(file2)) {
           res.writeHead(200, { "content-type": page[1], "cache-control": "no-store" });
-          return void res.end((0, import_node_fs18.readFileSync)(file2));
+          return void res.end((0, import_node_fs19.readFileSync)(file2));
         }
       }
       sendJson(res, 404, { error: "not found" });
@@ -55863,15 +55932,15 @@ ${HAS_MCP ? `  install [--hosts a,b]         install into hosts on this machine 
 ` : ""}  version                       print version
 `;
 function programDir() {
-  const entry2 = process.argv[1] ? (0, import_node_fs19.realpathSync)(process.argv[1]) : "";
-  if (entry2.endsWith(`${PRODUCT.slug}.cjs`)) return (0, import_node_path23.dirname)(entry2);
-  return (0, import_node_path23.join)((0, import_node_path23.dirname)(entry2), "..", "dist", "bin");
+  const entry2 = process.argv[1] ? (0, import_node_fs20.realpathSync)(process.argv[1]) : "";
+  if (entry2.endsWith(`${PRODUCT.slug}.cjs`)) return (0, import_node_path24.dirname)(entry2);
+  return (0, import_node_path24.join)((0, import_node_path24.dirname)(entry2), "..", "dist", "bin");
 }
 function webDir() {
-  const beside = (0, import_node_path23.join)(programDir(), "web");
-  if ((0, import_node_fs19.existsSync)((0, import_node_path23.join)(beside, "index.html"))) return beside;
-  for (const other of [(0, import_node_path23.join)(programDir(), "..", "web"), (0, import_node_path23.join)(programDir(), "..", "dist", "bin", "web")]) {
-    if ((0, import_node_fs19.existsSync)((0, import_node_path23.join)(other, "index.html")) && (0, import_node_fs19.existsSync)((0, import_node_path23.join)(other, "main.js"))) return other;
+  const beside = (0, import_node_path24.join)(programDir(), "web");
+  if ((0, import_node_fs20.existsSync)((0, import_node_path24.join)(beside, "index.html"))) return beside;
+  for (const other of [(0, import_node_path24.join)(programDir(), "..", "web"), (0, import_node_path24.join)(programDir(), "..", "dist", "bin", "web")]) {
+    if ((0, import_node_fs20.existsSync)((0, import_node_path24.join)(other, "index.html")) && (0, import_node_fs20.existsSync)((0, import_node_path24.join)(other, "main.js"))) return other;
   }
   return beside;
 }
@@ -55946,12 +56015,12 @@ async function runCli(argv = process.argv.slice(2), machine = thisMachine()) {
     return 0;
   }
   const pathArg = typeof values.repo === "string" ? values.repo : command === "audit" || command === "design-md" ? positionals[1] : void 0;
-  if (pathArg !== void 0 && !(0, import_node_fs19.existsSync)(pathArg)) {
+  if (pathArg !== void 0 && !(0, import_node_fs20.existsSync)(pathArg)) {
     process.stderr.write(`No such file or folder: ${pathArg}
 `);
     return 2;
   }
-  const oneFile = pathArg !== void 0 && (0, import_node_fs19.statSync)(pathArg).isFile() ? [{ path: pathArg, content: (0, import_node_fs19.readFileSync)(pathArg, "utf8") }] : void 0;
+  const oneFile = pathArg !== void 0 && (0, import_node_fs20.statSync)(pathArg).isFile() ? [{ path: pathArg, content: (0, import_node_fs20.readFileSync)(pathArg, "utf8") }] : void 0;
   const source = oneFile ? { files: oneFile } : { repoPath: pathArg ?? process.cwd() };
   const account = createAccount(PRODUCT);
   const service = createDomCraft(account, command === "mcp" ? "mcp" : "cli");
