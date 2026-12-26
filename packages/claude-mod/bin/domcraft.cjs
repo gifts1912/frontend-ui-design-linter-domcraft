@@ -7263,7 +7263,7 @@ __export(cli_exports, {
   runCli: () => runCli
 });
 module.exports = __toCommonJS(cli_exports);
-var import_node_child_process4 = require("node:child_process");
+var import_node_child_process5 = require("node:child_process");
 var import_node_fs20 = require("node:fs");
 var import_node_path24 = require("node:path");
 var import_node_util2 = require("node:util");
@@ -12688,6 +12688,9 @@ var import_node_net = require("node:net");
 var import_node_path17 = require("node:path");
 var STOP_FRESH_MS = 3 * 6e4;
 
+// ../../packages/kit-node/dist/open-url.js
+var import_node_child_process3 = require("node:child_process");
+
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
 var key = (host) => (host ?? "").trim().toLowerCase();
@@ -12701,7 +12704,7 @@ var import_node_path18 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.13",
+  version: "0.3.15",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -12761,8 +12764,7 @@ var PRODUCT_CONFIG = {
   entitlement: "domcraft.pro",
   appName: "DomCraft",
   homeDir: ".domcraft",
-  trialDays: 0,
-  refundDays: 7
+  trialDays: 0
 };
 var PRICE = { zh: "\xA519.9", en: "$5", fen: 1990, cents: 500 };
 
@@ -42471,7 +42473,7 @@ var ALL_PRESET_IDS = [
 ];
 
 // src/browser.ts
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 var import_node_fs16 = require("node:fs");
 var import_node_os10 = require("node:os");
 var import_node_path21 = require("node:path");
@@ -54360,7 +54362,7 @@ async function inspectPage(rawUrl, options = {}) {
   if (!browser) throw new PageUnavailable("Page checks need Chrome, Edge or Chromium on this machine. Install one, or set DOMCRAFT_CHROME to its path.");
   const timeout = options.timeoutMs ?? 3e4;
   const profile = (0, import_node_fs16.mkdtempSync)((0, import_node_path21.join)((0, import_node_os10.tmpdir)(), "domcraft-page-"));
-  const child = (0, import_node_child_process3.spawn)(
+  const child = (0, import_node_child_process4.spawn)(
     browser,
     ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--use-mock-keychain", "--password-store=basic", "--mute-audio", "--hide-scrollbars", ...options.noSandbox ? ["--no-sandbox"] : [], "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"], windowsHide: true }
@@ -55440,9 +55442,9 @@ var ProRequired = class extends Error {
 var PRICE_ZH = PRODUCT.sold?.price.zh ?? "\xA519.9";
 var PRICE_EN = PRODUCT.sold?.price.en ?? "$5";
 var SERVE_COMMAND = "npx -y domcraft-mcp@latest serve --open";
-var proRequired = (how) => `This DomCraft feature needs Pro: ${PRICE_ZH} lifetime (7-day full refund) in mainland China or ${PRICE_EN} lifetime (7-day full refund) elsewhere. Unlock Pro or sign in from the DomCraft Studio (${how}). Auditing your own code is free.`;
+var proRequired = (how) => `This DomCraft feature needs Pro: ${PRICE_ZH} lifetime in mainland China or ${PRICE_EN} lifetime elsewhere. Unlock Pro or sign in from the DomCraft Studio (${how}). Auditing your own code is free.`;
 var PRO_REQUIRED = proRequired(SERVE_COMMAND);
-var PRO_REQUIRED_ZH = `\u8FD9\u4E2A\u529F\u80FD\u9700\u8981 DomCraft Pro\uFF08${PRICE_ZH} \u7EC8\u8EAB\u4E70\u65AD\uFF0C7 \u5929\u65E0\u7406\u7531\u5168\u989D\u9000\u6B3E\uFF09\u3002\u8BF7\u5728 DomCraft Studio \u91CC\u767B\u5F55\u6216\u5F00\u901A\u3002\u68C0\u67E5\u81EA\u5DF1\u7684\u4EE3\u7801\u662F\u514D\u8D39\u7684\u3002`;
+var PRO_REQUIRED_ZH = `\u8FD9\u4E2A\u529F\u80FD\u9700\u8981 DomCraft Pro\uFF08${PRICE_ZH} \u7EC8\u8EAB\u4E70\u65AD\uFF09\u3002\u8BF7\u5728 DomCraft Studio \u91CC\u767B\u5F55\u6216\u5F00\u901A\u3002\u68C0\u67E5\u81EA\u5DF1\u7684\u4EE3\u7801\u662F\u514D\u8D39\u7684\u3002`;
 var PRO_REQUIRED_MCP = `${proRequired("call domcraft_open to open it for the user")} Tell the user that, offer to open the Studio, and stop. Do not work around it.`;
 var PRO_REQUIRED_MCP_PLAIN = `This DomCraft tool is not included in the current account. Sign in from the DomCraft Studio (call domcraft_open) with an account that has Pro. About DomCraft Pro: ${planPage("en")} . domcraft_audit works without an account. Tell the user that, and stop. Do not work around it.`;
 var proRequiredMcp = (host) => purchaseAllowed(host) ? PRO_REQUIRED_MCP : PRO_REQUIRED_MCP_PLAIN;
@@ -55947,7 +55949,7 @@ function webDir() {
 function openInBrowser(url2) {
   if (process.env[`${PRODUCT.envPrefix}_NO_BROWSER`] === "1" || !/^https?:\/\//.test(url2)) return;
   const [command, args] = process.platform === "darwin" ? ["open", [url2]] : process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url2]] : ["xdg-open", [url2]];
-  (0, import_node_child_process4.spawn)(command, args, { stdio: "ignore", detached: true }).on("error", () => void 0).unref();
+  (0, import_node_child_process5.spawn)(command, args, { stdio: "ignore", detached: true }).on("error", () => void 0).unref();
 }
 function printSteps(steps2) {
   for (const step of steps2) {

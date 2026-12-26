@@ -103,7 +103,7 @@ npx -y domcraft-mcp@latest serve --open
 
 ## Pricing
 
-DomCraft Pro is a one-time purchase with lifetime access: **¥19.9** in mainland China (WeChat Pay) or **$5** elsewhere (card), with a **7-day full refund** and no recurring subscription.
+DomCraft Pro is a one-time purchase with lifetime access: **¥19.9** in mainland China (WeChat Pay) or **$5** elsewhere (card), with no recurring subscription.
 
 - **Which price you see**: the edition follows your computer's language and time zone. A Chinese system shows the Chinese Studio, ¥19.9 one-time lifetime and WeChat Pay; any other system shows the English Studio, $5 one-time lifetime and card payment. Set `DOMCRAFT_LOCALE=zh` or `DOMCRAFT_LOCALE=en` to choose.
 - **Free, with no sign-in**: auditing your own code (Studio, `audit` command, `domcraft_audit` tool, VS Code command) with all 72 rules, the 0–100 score, contrast results and suggested fixes. The built-in example ("Try example") also shows the source locator and a generated DESIGN.md.
