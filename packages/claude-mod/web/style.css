@@ -830,6 +830,23 @@ select:focus-visible,
 .wechat-pay-stage { position: relative; justify-self: center; width: 184px; height: 184px; padding: 8px; box-sizing: border-box;
   border-radius: 12px; background: #fff; border: 1px solid rgba(15, 23, 42, .1);
   box-shadow: 0 4px 16px rgba(15, 23, 42, .06); display: flex; align-items: center; justify-content: center; }
+/* Center a QR above the toolbar instead of fitting it into the space left
+   below a wrapped header. Override the account button's inline right offset. */
+#account-panel:has(.wechat-pay[data-mode="qr"]) {
+  position: fixed; inset: 0 !important; margin: auto; height: fit-content; max-height: calc(100dvh - 16px);
+  animation: none; color: var(--ui-text); overscroll-behavior: contain;
+}
+#account-panel[popover]::backdrop { background: rgba(15, 20, 30, .4); pointer-events: none; }
+#upgrade .upgrade-card:has(.wechat-pay[data-mode="qr"]) > :not(#upgrade-phone-slot) { display: none; }
+#upgrade .upgrade-card:has(.wechat-pay[data-mode="qr"]) { padding: 0; max-height: 100%; }
+#upgrade .upgrade-card .wechat-pay[data-mode="qr"] { margin: 0; border: 0; background: none; }
+.wechat-pay[data-mode="qr"] .wechat-pay-stage { width: min(184px, 100%, 68dvh); height: auto; aspect-ratio: 1; }
+.wechat-pay[data-mode="qr"] .wechat-pay-product { min-width: 0; overflow-wrap: anywhere; }
+@media (max-height: 520px) {
+  #account-panel .wechat-pay[data-mode="qr"], #upgrade .upgrade-card .wechat-pay[data-mode="qr"] { gap: 6px; padding: 9px; }
+  .wechat-pay[data-mode="qr"] .wechat-pay-sub { display: none; }
+  .wechat-pay[data-mode="qr"] .wechat-pay-meta { padding: 4px 8px; }
+}
 .card-pay-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .card-pay-frame { display: block; width: 100%; height: 560px; border: 0; border-radius: 10px; background: #fff; color-scheme: light; }
 /* Their page follows the colour scheme it is given: in a dark panel it draws itself dark instead of as a white slab. */
