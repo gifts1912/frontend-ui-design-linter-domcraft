@@ -741,8 +741,8 @@ select:focus-visible,
 .phone-input-icon { position: absolute; left: 9px; pointer-events: none; color: var(--ui-muted); }
 #sign-in-phone { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 0; border: none; background: transparent;
   font-size: 12.5px; font-variant-numeric: tabular-nums; outline: none; }
-#sign-in-phone::placeholder { font-size: 11.8px; color: color-mix(in srgb, var(--ui-muted) 72%, transparent); }
-#sign-in-code::placeholder { color: color-mix(in srgb, var(--ui-muted) 72%, transparent); }
+#sign-in-phone::placeholder { font-size: 11.8px; color: var(--ui-muted); }
+#sign-in-code::placeholder { color: var(--ui-muted); }
 
 .phone-code-row { display: flex; align-items: center; gap: 4px; height: 38px; box-sizing: border-box;
   border: 1px solid var(--ui-border-strong); border-radius: 9px; background: var(--ui-solid);
@@ -759,7 +759,7 @@ select:focus-visible,
   font-size: 12.5px; font-variant-numeric: tabular-nums; outline: none;
   transition: border-color .14s ease, box-shadow .14s ease; }
 #sign-in-wechat-tx:focus { border-color: var(--ui-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 16%, transparent); }
-#sign-in-wechat-tx::placeholder { color: color-mix(in srgb, var(--ui-muted) 72%, transparent); }
+#sign-in-wechat-tx::placeholder { color: var(--ui-muted); }
 #wechat-tx-field[hidden], .phone-wechat-tx-toggle[hidden], .wechat-pay-sign-in[hidden], .wechat-pay-switch[hidden] { display: none; }
 .phone-wechat-tx-toggle, .wechat-pay-sign-in, .wechat-pay-switch { justify-self: center; font-size: 11.5px; padding: 2px 6px; text-align: center; }
 .wechat-pay-switch { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
@@ -848,7 +848,7 @@ select:focus-visible,
   .wechat-pay[data-mode="qr"] .wechat-pay-meta { padding: 4px 8px; }
 }
 .card-pay-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.card-pay-frame { display: block; width: 100%; height: 560px; border: 0; border-radius: 10px; background: #fff; color-scheme: light; }
+.card-pay-frame { display: block; width: 100%; height: min(500px, calc(100dvh - 200px)); min-height: 360px; border: 0; border-radius: 10px; background: #fff; color-scheme: light; }
 /* Their page follows the colour scheme it is given: in a dark panel it draws itself dark instead of as a white slab. */
 :root.dark .card-pay-frame { background: #0d0d0d; color-scheme: dark; }
 .card-pay-form[hidden], .card-pay-loading[hidden], #card-pay-btn[hidden] { display: none; }

@@ -11042,7 +11042,8 @@ function applyEntitlement(ctx, state) {
     ctx.subscription = { expiresAt, renews: state.renews === true, ...state.trial === true && { trial: true } };
   else
     delete ctx.subscription;
-  ctx.expired = connected && !active && state.expired === true && state.entitlement === ctx.kit.config.entitlement;
+  const pastExpiry = Number.isFinite(expiresAt) && expiresAt <= Date.now();
+  ctx.expired = connected && !active && (state.expired === true || pastExpiry) && state.entitlement === ctx.kit.config.entitlement;
   const refundUntil = typeof state.refundEligibleUntil === "string" ? Date.parse(state.refundEligibleUntil) : NaN;
   if ((active || ctx.pieces.length) && !ctx.subscription?.renews && Number.isFinite(refundUntil) && refundUntil > Date.now())
     ctx.refundEligibleUntil = refundUntil;
@@ -12295,20 +12296,20 @@ function readBody(req, limit) {
       return tooLarge();
     const chunks = [];
     let size = 0;
-    let over2 = false;
+    let over3 = false;
     req.on("data", (chunk) => {
-      if (over2)
+      if (over3)
         return;
       size += chunk.length;
       if (size > limit) {
-        over2 = true;
+        over3 = true;
         chunks.length = 0;
         tooLarge();
       } else
         chunks.push(chunk);
     });
     req.on("end", () => {
-      if (over2)
+      if (over3)
         return;
       const raw = Buffer.concat(chunks).toString("utf8");
       try {
@@ -12717,7 +12718,7 @@ var import_node_path18 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.16",
+  version: "0.3.17",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -43239,16 +43240,21 @@ var NAMED_COLORS = {
   white: "#ffffff",
   black: "#000000",
   transparent: "rgba(0,0,0,0)",
-  slate: "#64748b",
-  gray: "#6b7280",
-  red: "#ef4444",
-  green: "#22c55e",
-  blue: "#3b82f6",
-  indigo: "#6366f1",
-  purple: "#a855f7",
-  violet: "#8b5cf6",
-  emerald: "#10b981",
-  amber: "#f59e0b"
+  gray: "#808080",
+  grey: "#808080",
+  red: "#ff0000",
+  green: "#008000",
+  blue: "#0000ff",
+  indigo: "#4b0082",
+  purple: "#800080",
+  violet: "#ee82ee",
+  yellow: "#ffff00",
+  orange: "#ffa500",
+  navy: "#000080",
+  teal: "#008080",
+  silver: "#c0c0c0",
+  maroon: "#800000",
+  lime: "#00ff00"
 };
 function parseColor(raw, cssVars = {}) {
   let value = raw.trim().toLowerCase();
@@ -43258,9 +43264,10 @@ function parseColor(raw, cssVars = {}) {
     if (!resolved) return null;
     value = resolved.trim().toLowerCase();
   }
-  if (value in NAMED_COLORS) value = NAMED_COLORS[value];
+  if (Object.hasOwn(NAMED_COLORS, value)) value = NAMED_COLORS[value];
   if (value.startsWith("#")) {
     const hex4 = value.slice(1);
+    if (!/^[a-f0-9]+$/.test(hex4)) return null;
     if (hex4.length === 3 || hex4.length === 4) {
       const r = Number.parseInt(hex4[0] + hex4[0], 16);
       const g3 = Number.parseInt(hex4[1] + hex4[1], 16);
@@ -43277,29 +43284,24 @@ function parseColor(raw, cssVars = {}) {
     }
     return null;
   }
-  const rgbMatch = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(value);
+  const rgbMatch = /^rgba?\(\s*([+-]?[\d.]+%?)[,\s]+([+-]?[\d.]+%?)[,\s]+([+-]?[\d.]+%?)(?:\s*[,/]\s*([+-]?[\d.]+%?))?\s*\)$/.exec(value);
   if (rgbMatch) {
-    const r = Math.min(255, Math.max(0, Number(rgbMatch[1])));
-    const g3 = Math.min(255, Math.max(0, Number(rgbMatch[2])));
-    const b2 = Math.min(255, Math.max(0, Number(rgbMatch[3])));
-    let a2 = 1;
-    if (rgbMatch[4]) {
-      a2 = rgbMatch[4].endsWith("%") ? Number.parseFloat(rgbMatch[4]) / 100 : Number(rgbMatch[4]);
-    }
-    return { r, g: g3, b: b2, a: a2 };
+    const channel = (token, max = 255) => Math.min(max, Math.max(0, token.endsWith("%") ? Number(token.slice(0, -1)) * max / 100 : Number(token)));
+    const rgb = { r: channel(rgbMatch[1]), g: channel(rgbMatch[2]), b: channel(rgbMatch[3]), a: channel(rgbMatch[4] ?? "1", 1) };
+    return Object.values(rgb).every(Number.isFinite) ? rgb : null;
   }
   return null;
 }
 function isDarkNeutral(rgb) {
   const chroma = (Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b)) / 255;
-  return relativeLuminance(rgb) < 0.08 && chroma <= 0.15;
+  return rgb.a === 1 && relativeLuminance(rgb) < 0.08 && chroma <= 0.15;
 }
 var DARK_HEX_FIX = (hex4) => `Move ${hex4} into a custom property that keeps the same value (e.g. --color-surface-dark: ${hex4} in :root) and reference it. Do not swap in a preset surface token such as var(--dc-surface): on light presets it is white.`;
 var DARK_HEX_FIX_ZH = (hex4) => `\u628A ${hex4} \u62BD\u6210\u4FDD\u6301\u540C\u4E00\u989C\u8272\u503C\u7684 CSS \u53D8\u91CF\uFF08\u5982\u5728 :root \u5199 --color-surface-dark: ${hex4}\uFF09\u518D\u5F15\u7528\u3002\u4E0D\u8981\u76F4\u63A5\u6362\u6210\u9884\u8BBE\u7684 var(--dc-surface)\uFF1A\u6D45\u8272\u9884\u8BBE\u91CC\u5B83\u662F\u767D\u8272\u3002`;
 function relativeLuminance(rgb) {
   const channel = (v) => {
     const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
 }
@@ -43311,7 +43313,7 @@ function contrastRatio(fg, bg) {
   const l2 = relativeLuminance(bg);
   const bright = Math.max(l1, l2);
   const dark = Math.min(l1, l2);
-  return Number(((bright + 0.05) / (dark + 0.05)).toFixed(2));
+  return (bright + 0.05) / (dark + 0.05);
 }
 function rgbToHex(rgb) {
   const h3 = (n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
@@ -43348,8 +43350,10 @@ function suggestAccessibleBackground(fg, bg, targetRatio) {
 }
 function contrastPair(fgRgb, bgRgb, large, file2, line, selectorOrTag) {
   const required2 = large ? 3 : 4.5;
-  const ratio = contrastRatio(fgRgb, bgRgb);
-  const passes = ratio >= required2;
+  const exact = contrastRatio(fgRgb, bgRgb);
+  const rounded = Number(exact.toFixed(2));
+  const ratio = [required2, large ? 4.5 : 7].some((limit) => rounded === limit && exact < limit) ? Math.floor(exact * 1e4) / 1e4 : rounded;
+  const passes = exact >= required2;
   const suggested = passes ? void 0 : suggestAccessibleForeground(fgRgb, bgRgb, required2);
   const background = passes ? void 0 : suggestAccessibleBackground(fgRgb, bgRgb, required2);
   return {
@@ -43358,7 +43362,7 @@ function contrastPair(fgRgb, bgRgb, large, file2, line, selectorOrTag) {
     ratio,
     required: required2,
     passes,
-    passesAAA: ratio >= (large ? 4.5 : 7),
+    passesAAA: exact >= (large ? 4.5 : 7),
     isLargeText: large,
     file: file2,
     line,
@@ -43434,14 +43438,9 @@ function snapToGrid(value) {
   });
 }
 function extractFirstColorFromBg(bgValue, cssVars) {
-  const direct = parseColor(bgValue, cssVars);
-  if (direct && direct.a > 0.1) return direct;
-  const token = /(#[0-9a-f]{3,8}|rgba?\([^)]+\)|var\(--[a-zA-Z0-9_-]+\))/i.exec(bgValue);
-  if (token?.[1]) {
-    const parsed = parseColor(token[1], cssVars);
-    if (parsed && parsed.a > 0.1) return parsed;
-  }
-  return null;
+  const value = resolveVars(bgValue, cssVars);
+  if (/url\(|gradient\(|unresolved\(/i.test(value)) return null;
+  return toRgb(value);
 }
 function isLargeFontSize(fontSize, fontWeight) {
   if (!fontSize) return false;
@@ -43519,7 +43518,7 @@ function auditWorkspace(input2) {
       const bgDecl = rule.properties.find((p2) => p2.prop === "background" || p2.prop === "background-color");
       if (bgDecl) {
         const parsed = extractFirstColorFromBg(bgDecl.value, cssVars);
-        if (parsed) defaultBg = parsed;
+        if (parsed?.a === 1) defaultBg = parsed;
       }
     }
   }
@@ -43664,9 +43663,10 @@ function auditWorkspace(input2) {
     const colorDecl = propMap.get("color");
     if (colorDecl) {
       const bgDecl = propMap.get("background-color") ?? propMap.get("background");
-      const fgRgb = parseColor(colorDecl.value, cssVars);
+      const fgRgb = toRgb(resolveVars(colorDecl.value, cssVars));
       const used = model.elementsOf.get(rule);
-      const bgRgb = bgDecl ? extractFirstColorFromBg(bgDecl.value, cssVars) ?? defaultBg : fgRgb && used ? backdropOf(used, fgRgb) : defaultBg;
+      const ownBg = bgDecl && extractFirstColorFromBg(bgDecl.value, cssVars);
+      const bgRgb = ownBg?.a === 1 && !propMap.has("background-image") ? ownBg : fgRgb && used ? backdropOf(used, fgRgb) : ownBg ? over2(ownBg, defaultBg) : bgDecl || propMap.has("background-image") ? void 0 : defaultBg;
       if (fgRgb && bgRgb && fgRgb.a > 0.02) {
         const large = isLargeFontSize(propMap.get("font-size")?.value, propMap.get("font-weight")?.value) || /^h[1-3]\b/i.test(rule.selector);
         const pair = contrastPair(fgRgb, bgRgb, large, rule.file, colorDecl.line, rule.selector);
@@ -43817,9 +43817,8 @@ function auditWorkspace(input2) {
       }
     }
     if (el2.inlineStyles.color) {
-      const fgRgb = parseColor(el2.inlineStyles.color, cssVars);
-      const bgRaw = el2.inlineStyles["background-color"] ?? el2.inlineStyles.background;
-      const bgRgb = bgRaw ? extractFirstColorFromBg(bgRaw, cssVars) ?? defaultBg : fgRgb ? backdropOf([el2], fgRgb) : void 0;
+      const fgRgb = toRgb(resolveVars(el2.inlineStyles.color, cssVars));
+      const bgRgb = fgRgb ? backdropOf([el2], fgRgb) : void 0;
       if (fgRgb && bgRgb && fgRgb.a > 0.02) {
         const large = isLargeFontSize(el2.inlineStyles["font-size"], el2.inlineStyles["font-weight"]) || /^h[1-3]$/.test(tagLower);
         const pair = contrastPair(fgRgb, bgRgb, large, el2.file, el2.line, `<${el2.tag}>`);
@@ -44384,6 +44383,13 @@ function matches(selector, el2) {
   return true;
 }
 var INHERITED = /* @__PURE__ */ new Set(["font-size", "line-height", "letter-spacing", "text-transform", "font-style", "font-family", "font-weight", "text-align", "color", "hyphens"]);
+function over2(front, back) {
+  const weight = (1 - front.a) * back.a;
+  const a2 = front.a + weight;
+  if (!a2) return { r: 0, g: 0, b: 0, a: 0 };
+  const channel = (key2) => (front[key2] * front.a + back[key2] * weight) / a2;
+  return { r: channel("r"), g: channel("g"), b: channel("b"), a: a2 };
+}
 var StyleModel = class {
   boxes = [];
   boxOf = /* @__PURE__ */ new Map();
@@ -44447,18 +44453,20 @@ var StyleModel = class {
     const parent = box.el && elementContext(box.el)?.parent;
     return parent && this.boxOf.get(parent);
   }
-  /** 元素文字背后的底色：自己没有就看上级，到顶了用页面底色。盖着图片或半透明的算不准，返回 undefined。 */
+  /** 从文字所在盒子向外叠加半透明层。遇到未知底图时不能猜成白底。 */
   backdrop(el2, page) {
+    let stack = { r: 0, g: 0, b: 0, a: 0 };
     for (let at2 = this.boxOf.get(el2); at2; at2 = this.parent(at2)) {
       const image2 = at2.style.get("background-image")?.value;
       if (image2 && image2 !== "none") return void 0;
       const raw = at2.style.get("background-color")?.value;
       if (!raw || raw === "transparent") continue;
       const color = toRgb(raw);
-      if (!color || color.a > 0 && color.a < 1) return void 0;
-      if (color.a === 1) return color;
+      if (!color || !Object.values(color).every(Number.isFinite)) return void 0;
+      stack = over2(stack, color);
+      if (stack.a === 1) return stack;
     }
-    return page;
+    return over2(stack, page);
   }
   /** 自己没设就找上级（只对会继承的属性）。 */
   get(box, prop) {
