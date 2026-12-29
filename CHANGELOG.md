@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.18 (2026-12-29)
+
+- Report unclosed Vue style blocks with file and line information and avoid creating unsafe edits.
+
 ## 0.3.17 (2026-12-29)
 
 - Composite translucent text and background colors before checking WCAG contrast. Use the unrounded ratio for pass and fail decisions.

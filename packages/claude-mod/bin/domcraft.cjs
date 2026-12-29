@@ -8834,7 +8834,7 @@ function pickPromoTools(pick2) {
   if (state.disabled)
     return [];
   const apps = /* @__PURE__ */ new Set();
-  return pick2.items.filter((item) => item.placements?.includes(PROMO_TOOLS_PLACEMENT) && item.app !== pick2.self && !pick2.isInstalled(item.app) && !state.apps?.[item.app] && !(item.startsAt && Date.parse(item.startsAt) > now) && !(item.endsAt && Date.parse(item.endsAt) <= now)).sort((a2, b2) => (b2.priority ?? 0) - (a2.priority ?? 0)).filter((item) => !apps.has(item.app) && apps.add(item.app)).slice(0, 5).map((item) => withVariant(item, void 0, PROMO_TOOLS_PLACEMENT));
+  return pick2.items.filter((item) => item.placements?.includes(PROMO_TOOLS_PLACEMENT) && item.app !== pick2.self && !pick2.isInstalled(item.app) && !state.apps?.[item.app] && !(item.startsAt && Date.parse(item.startsAt) > now) && !(item.endsAt && Date.parse(item.endsAt) <= now)).sort((a2, b2) => Number(b2.app === "zhiyuanv") - Number(a2.app === "zhiyuanv") || (b2.priority ?? 0) - (a2.priority ?? 0)).filter((item) => !apps.has(item.app) && apps.add(item.app)).slice(0, 5).map((item) => withVariant(item, void 0, PROMO_TOOLS_PLACEMENT));
 }
 function applyPromoEvent(state, id, event, form, now, app) {
   const seen = state.items[id] ?? { shows: 0 };
@@ -8889,23 +8889,32 @@ function notePromoUse(state, app, now) {
 
 // ../../packages/kit-core/dist/products.generated.js
 var GENERATED_PRODUCTS = [
+  { id: "actioninbox", name: "ActionInbox", homeDir: ".actioninbox" },
   { id: "aigccheck", name: "AigcCheck", homeDir: ".aigccheck" },
   { id: "archlens", name: "ArchLens", homeDir: ".archlens" },
+  { id: "batchdoc", name: "BatchDoc", homeDir: ".batchdoc" },
   { id: "bidmatch", name: "BidMatch", homeDir: ".bidmatch" },
   { id: "briefcheck", name: "BriefCheck", homeDir: ".briefcheck" },
   { id: "citeproof", name: "CiteProof", homeDir: ".citeproof" },
   { id: "claimdiff", name: "ClaimDiff", homeDir: ".claimdiff" },
+  { id: "collectcheck", name: "CollectCheck", homeDir: ".collectcheck" },
   { id: "copyreg", name: "CopyReg", homeDir: ".copyreg" },
   { id: "crosspost", name: "CrossPost", homeDir: ".crosspost" },
   { id: "cvtailor", name: "CVTailor", homeDir: ".cvtailor" },
+  { id: "dataproof", name: "DataProof", homeDir: ".dataproof" },
   { id: "defensedeck", name: "DefenseDeck", homeDir: ".defensedeck" },
   { id: "demoredo", name: "DemoRedo", homeDir: ".demoredo" },
+  { id: "diskradar", name: "DiskRadar", homeDir: ".diskradar" },
   { id: "docpeek", name: "DocPeek", homeDir: ".docpeek" },
   { id: "domcraft", name: "DomCraft", homeDir: ".domcraft" },
+  { id: "dossierkit", name: "DossierKit", homeDir: ".dossierkit" },
   { id: "dubquill", name: "DubQuill", homeDir: ".dubquill" },
   { id: "exampress", name: "ExamPress", homeDir: ".exampress" },
   { id: "glotgrid", name: "GlotGrid", homeDir: ".glotgrid" },
   { id: "gradenote", name: "GradeNote", homeDir: ".gradenote" },
+  { id: "grantbudget", name: "GrantBudget", homeDir: ".grantbudget" },
+  { id: "grantproof", name: "GrantProof", homeDir: ".grantproof" },
+  { id: "granttrack", name: "GrantTrack", homeDir: ".granttrack" },
   { id: "inkmap", name: "Inkmap", homeDir: ".inkmap" },
   { id: "invosift", name: "InvoSift", homeDir: ".invosift" },
   { id: "keepfix", name: "KeepFix", homeDir: ".keepfix" },
@@ -8925,13 +8934,18 @@ var GENERATED_PRODUCTS = [
   { id: "postguard", name: "PostGuard", homeDir: ".postguard" },
   { id: "proofstage", name: "ProofStage", homeDir: ".proofstage" },
   { id: "redmast", name: "RedMast", homeDir: ".redmast" },
+  { id: "researchmap", name: "ResearchMap", homeDir: ".researchmap" },
+  { id: "revisioncheck", name: "RevisionCheck", homeDir: ".revisioncheck" },
+  { id: "runwatch", name: "RunWatch", homeDir: ".runwatch" },
   { id: "schemadock", name: "SchemaDock", homeDir: ".schemadock" },
   { id: "scorelens", name: "ScoreLens", homeDir: ".scorelens" },
   { id: "sheetforge", name: "SheetForge", homeDir: ".sheetforge" },
   { id: "shipshield", name: "ShipShield", homeDir: ".shipshield" },
+  { id: "statproof", name: "StatProof", homeDir: ".statproof" },
   { id: "subquill", name: "SubQuill", homeDir: ".subquill" },
   { id: "thesisfit", name: "ThesisFit", homeDir: ".thesisfit" },
   { id: "tokenlid", name: "TokenLid", homeDir: ".tokenlid" },
+  { id: "toolscope", name: "ToolScope", homeDir: ".toolscope" },
   { id: "undovault", name: "UndoVault", homeDir: ".undovault" },
   { id: "warmpass", name: "WarmPass", homeDir: ".warmpass" },
   { id: "welayout", name: "WeLayout", homeDir: ".welayout" },
@@ -9978,6 +9992,21 @@ function doNotTrack() {
   const v = (process.env.DO_NOT_TRACK ?? "").trim().toLowerCase();
   return v !== "" && v !== "0" && v !== "false";
 }
+var withoutPicture = (item) => {
+  const { image: _image, imageRatio: _ratio, ...plain } = item;
+  return plain;
+};
+function offlineDirectory(locale) {
+  const zh = locale === "zh";
+  return [{
+    app: "zhiyuanv",
+    id: "zhiyuanv-directory",
+    placements: ["tools_menu"],
+    title: zh ? "\u667A\u5143\u89C6\u754C \xB7 \u4EA7\u54C1\u5B98\u7F51" : "ZhiyuanV \xB7 Product directory",
+    body: zh ? "\u6D4F\u89C8\u5168\u90E8\u5DE5\u5177\u3001\u5B89\u88C5\u8BF4\u660E\u4E0E\u4F7F\u7528\u6307\u5357\u3002" : "Browse tools, installation instructions and guides.",
+    url: "https://www.zhiyuanv.com/software.html" + (zh ? "" : "?lang=en")
+  }];
+}
 function createPromoKit(config3) {
   const env2 = (name) => process.env[`${config3.envPrefix}_${name}`];
   const dir = () => process.env.YUNFAN_HOME || (env2("HOME") ? (0, import_node_path14.join)(env2("HOME"), "yunfan") : (0, import_node_path14.join)((0, import_node_os5.homedir)(), ".yunfan"));
@@ -10240,7 +10269,7 @@ function createPromoKit(config3) {
   async function current(request) {
     const file2 = env2("PROMO_MANIFEST_FILE");
     const found = file2 ? parsePromoManifest(readJson2(file2)) : await manifest(request, request.origin);
-    if (found && !file2)
+    if (found && !file2 && !config3.standaloneMenu)
       warmImages(found);
     return found;
   }
@@ -10277,11 +10306,16 @@ function createPromoKit(config3) {
     },
     async tools(request) {
       try {
-        met(request);
-        const state = readState();
+        if (!config3.standaloneMenu)
+          met(request);
+        const state = config3.standaloneMenu ? readPromoState(readJson2(stateFile())) : readState();
         if (state.disabled)
           return [];
         const live = await current({ ...request, completed: 0 });
+        if (config3.standaloneMenu) {
+          const items2 = live?.items ?? offlineDirectory(request.locale);
+          return pickPromoTools({ items: items2, state, self: config3.app, isInstalled, now: Date.now() }).map(withoutPicture);
+        }
         if (!live)
           return void 0;
         const items = await Promise.all(pickPromoTools({ items: live.items, state, self: config3.app, isInstalled, now: Date.now() }).map((item) => inlineImage(iconOnly(item))));
@@ -12689,6 +12723,9 @@ function builtInDemos(demos, options = {}) {
   };
 }
 
+// ../../packages/kit-node/dist/viewer-account.js
+var import_promises3 = require("node:fs/promises");
+
 // ../../packages/kit-node/dist/use-scope.js
 var import_node_fs13 = require("node:fs");
 var import_node_os8 = require("node:os");
@@ -12708,7 +12745,7 @@ var import_node_child_process3 = require("node:child_process");
 // src/host-policy.ts
 var NO_PURCHASE_HOSTS = /* @__PURE__ */ new Set(["codex", "chatgpt"]);
 var key = (host) => (host ?? "").trim().toLowerCase();
-var purchaseAllowed = (host) => !NO_PURCHASE_HOSTS.has(key(host));
+var purchaseAllowed2 = (host) => !NO_PURCHASE_HOSTS.has(key(host));
 var planPage = (locale) => locale === "zh" ? "https://www.zhiyuanv.com/domcraft.html" : "https://www.zhiyuanv.com/en/domcraft.html";
 
 // src/product.ts
@@ -12718,7 +12755,7 @@ var import_node_path18 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.17",
+  version: "0.3.18",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -12824,7 +12861,7 @@ function createAccount(product = PRODUCT) {
   }
   function bind(hostHint, accountHint) {
     const host = (hostHint || env2("HOST") || notedMcpHost() || "browser").trim().toLowerCase() || "browser";
-    const mode = accountHint === "restore" || !purchaseAllowed(host) ? "restore" : "purchase";
+    const mode = accountHint === "restore" || !purchaseAllowed2(host) ? "restore" : "purchase";
     return { service: service(mode, host), account: mode, host };
   }
   return {
@@ -43040,6 +43077,20 @@ function locateAt(files, at2) {
   const matches2 = node2 ? [{ node: node2, score: 100, matchedCssRules: workspace.cssRules.filter((rule) => selectorMatchesElement(rule.selector, node2) > 0), location: `${node2.file}:${node2.line}:${node2.col}` }] : [];
   return { query: `${at2.file}:${at2.line}:${at2.col}`, matches: matches2, cssRules: matches2[0]?.matchedCssRules ?? [] };
 }
+function unclosedVueStyles(files) {
+  return files.flatMap(({ path, content }) => {
+    if (!/\.vue$/i.test(path)) return [];
+    const tags = /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>/gi;
+    for (let match; match = tags.exec(content); ) {
+      if (!/^<style\b/i.test(match[0]) || /\/\s*>$/.test(match[0])) continue;
+      const end = /<\/style\s*>/gi;
+      end.lastIndex = tags.lastIndex;
+      if (!end.exec(content)) return [{ file: path, line: content.slice(0, match.index).split("\n").length }];
+      tags.lastIndex = end.lastIndex;
+    }
+    return [];
+  });
+}
 
 // src/core/tailwind-colors.ts
 var SHADES = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
@@ -44046,6 +44097,7 @@ function auditWorkspace(input2) {
   return summarize(
     {
       totalFiles: workspace.files.filter((f2) => !/\.md$/i.test(f2.path)).length,
+      parseErrors: unclosedVueStyles(workspace.files),
       totalNodes: workspace.elements.length,
       totalCssRules: workspace.cssRules.length,
       contrastChecks,
@@ -44101,8 +44153,11 @@ function summarize(base, findings) {
     passedRules,
     checkedRules,
     notChecked,
-    summary,
-    summaryZh
+    ...base.parseErrors?.length ? {
+      parseErrors: base.parseErrors,
+      summary: "Incomplete audit. " + base.parseErrors.map(({ file: file2, line }) => file2 + ":" + line + " unclosed <style>. Cannot locate a safe patch.").join(" "),
+      summaryZh: "\u5BA1\u8BA1\u672A\u5B8C\u6210\u3002" + base.parseErrors.map(({ file: file2, line }) => file2 + ":" + line + " \u6837\u5F0F\u5757\u672A\u95ED\u5408\uFF0C\u65E0\u6CD5\u5B9A\u4F4D\u8865\u4E01\u3002").join(" ")
+    } : { summary, summaryZh }
   };
 }
 
@@ -55174,6 +55229,19 @@ function reskinVariables(lines, preset, only, note) {
 }
 function compilePatch(options) {
   const files = options.files;
+  const broken = unclosedVueStyles(files);
+  if (broken.length) {
+    const warnings2 = broken.map(({ file: file2, line }) => file2.replace(/[\r\n]/g, " ") + ":" + line + " unclosed <style>. Cannot locate a safe patch.");
+    return {
+      patchBlock: ['<domcraft_patch edits="0">', ...warnings2.map((w2) => "# Warning: " + w2), "</domcraft_patch>"].join("\n"),
+      warnings: warnings2,
+      edits: [],
+      unifiedDiff: "",
+      files,
+      unfixed: [],
+      summary: warnings2.join(" ")
+    };
+  }
   const original = new Map(files.map((f2) => [f2.path, f2.content.split("\n")]));
   let lines = new Map([...original].map(([file2, content]) => [file2, [...content]]));
   const base = options.presetId && options.presetId in DESIGN_SYSTEM_PRESETS ? DESIGN_SYSTEM_PRESETS[options.presetId] : void 0;
@@ -55468,7 +55536,7 @@ var PRO_REQUIRED = proRequired(SERVE_COMMAND);
 var PRO_REQUIRED_ZH = `\u8FD9\u4E2A\u529F\u80FD\u9700\u8981 DomCraft Pro\uFF08${PRICE_ZH} \u7EC8\u8EAB\u4E70\u65AD\uFF09\u3002\u8BF7\u5728 DomCraft Studio \u91CC\u767B\u5F55\u6216\u5F00\u901A\u3002\u68C0\u67E5\u81EA\u5DF1\u7684\u4EE3\u7801\u662F\u514D\u8D39\u7684\u3002`;
 var PRO_REQUIRED_MCP = `${proRequired("call domcraft_open to open it for the user")} Tell the user that, offer to open the Studio, and stop. Do not work around it.`;
 var PRO_REQUIRED_MCP_PLAIN = `This DomCraft tool is not included in the current account. Sign in from the DomCraft Studio (call domcraft_open) with an account that has Pro. About DomCraft Pro: ${planPage("en")} . domcraft_audit works without an account. Tell the user that, and stop. Do not work around it.`;
-var proRequiredMcp = (host) => purchaseAllowed(host) ? PRO_REQUIRED_MCP : PRO_REQUIRED_MCP_PLAIN;
+var proRequiredMcp = (host) => purchaseAllowed2(host) ? PRO_REQUIRED_MCP : PRO_REQUIRED_MCP_PLAIN;
 function createDemo() {
   const files = () => DEMO_BUNDLE.files.map((file2) => ({ ...file2 }));
   return {
@@ -55732,7 +55800,7 @@ function createMcpServer(options = {}) {
     async () => {
       let url2 = options.panelUrl ? await options.panelUrl() : "http://127.0.0.1:0/";
       const host = hostName();
-      if (host && (!purchaseAllowed(host) || host.startsWith("claude"))) url2 += `?host=${encodeURIComponent(host)}`;
+      if (host && (!purchaseAllowed2(host) || host.startsWith("claude"))) url2 += `?host=${encodeURIComponent(host)}`;
       return {
         content: [{ type: "text", text: `DomCraft Studio is running at ${url2}` }],
         structuredContent: { url: url2 }

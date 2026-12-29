@@ -1119,3 +1119,16 @@ body:has(#account-panel:not([hidden])) .yf-promo-dock, body:has(#upgrade:not([hi
 .yf-promo-welcome .yf-promo .yf-promo-title { font-size: 15.5px; }
 .yf-promo-welcome .yf-promo .yf-promo-text { font-size: 13.5px; }
 body:has(#account-panel:not([hidden])) .yf-promo-welcome, body:has(#upgrade:not([hidden])) .yf-promo-welcome { visibility: hidden; }
+
+.yf-tools-toggle {
+  border: 1px solid var(--ui-border); background: var(--ui-solid); color: var(--ui-text);
+  font: inherit; border-radius: 7px; padding: 4px 10px; white-space: nowrap; cursor: pointer;
+}
+.yf-tools-toggle:hover, .yf-tools-toggle[aria-expanded="true"] { background: var(--ui-hover); }
+.yf-tools-panel {
+  position: absolute; right: 0; top: calc(100% + 7px); z-index: 41;
+  box-sizing: border-box; width: min(330px, calc(100vw - 32px)); max-height: min(420px, 68vh);
+  background: var(--ui-solid); color: var(--ui-text); overflow: auto;
+  border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: 0 8px 26px #0002;
+}
+.yf-tools-panel .account-tools { border-top: 0; }
