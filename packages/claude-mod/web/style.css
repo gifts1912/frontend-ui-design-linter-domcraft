@@ -78,6 +78,11 @@ body {
 }
 
 @media (max-width: 480px) {
+  #bar { padding-inline: 10px; gap: 6px; flex-wrap: wrap; }
+  #bar .brand-group { gap: 5px; flex-wrap: wrap; }
+  #content { padding-inline: 10px; }
+  .toolbar-actions { flex-wrap: wrap; }
+
   #bar #account-panel {
     right: 10px;
   }
@@ -164,13 +169,13 @@ h3 {
 
 .source-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 12px;
 }
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
 }
 
@@ -478,6 +483,8 @@ select:focus-visible,
 /* 开通弹窗：说的是“这个功能要开通”，不是出错；下面的功能清单已经标出是哪一个，不再重复一条 */
 #upgrade #trial-expired-message { background: var(--dc-surface-alt, #f1f5f9); color: var(--dc-text); }
 #upgrade .upgrade-locked { display: none; }
+
+[tabindex="0"]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /*
  * Account button, account panel, upgrade dialog, email sign-in form and payment view.
