@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.26 — 2026-12-30
+
+恢复推荐卡片展示位置、可见时长及后续使用情况的统计，沿用已选的推荐偏好。
+
+Restore the updated recommendation panel measurements for card position, visible time and follow-up use. Your recommendation settings still apply.
+
 ## 0.3.22 — 2026-12-30
 
 改进推荐反馈统计，区分卡片展示位置与实际可见时长，并遵循推荐偏好设置。

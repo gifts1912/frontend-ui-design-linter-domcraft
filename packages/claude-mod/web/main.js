@@ -1,26 +1,44 @@
 // ../../packages/kit-web/dist/menu-visibility.js
-function observePromoView(node, shown3) {
+function observePromoView(node, shown3, duration) {
   if (typeof window.IntersectionObserver !== "function")
     return () => {
     };
   let timer;
   let port;
   let since;
-  let done = false;
+  let done = false, counted = false, total = 0, last = -1;
+  const publish = (ms) => {
+    const value = Math.min(6e5, Math.floor(ms));
+    if (counted && duration && value > last) {
+      last = value;
+      duration(value);
+    }
+  };
+  const pause = () => {
+    if (since === void 0)
+      return;
+    total += performance.now() - since;
+    since = void 0;
+    publish(total);
+  };
   const cancel = () => {
     clearTimeout(timer);
     port?.close();
     port = void 0;
-    since = void 0;
+    pause();
   };
   const commit = () => {
-    if (!done && node.isConnected && !document.hidden && !node.closest("[hidden]")) {
-      stop();
+    if (!done && !counted && node.isConnected && !document.hidden && !node.closest("[hidden]")) {
+      counted = true;
       shown3();
+      if (!duration)
+        stop();
     }
   };
   const check = () => {
-    if (done || !node.isConnected || document.hidden)
+    if (!node.isConnected)
+      return stop();
+    if (done || document.hidden)
       return cancel();
     const r = node.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -31,12 +49,17 @@ function observePromoView(node, shown3) {
       if (done)
         return;
       if (!visible)
-        since = void 0;
+        pause();
       else
         since ??= performance.now();
       if (since !== void 0 && performance.now() - since >= 1e3)
         commit();
-      else
+      if (counted && since !== void 0 && duration) {
+        const elapsed = total + performance.now() - since;
+        if (last < 0 || elapsed - last >= 1e4)
+          publish(elapsed);
+      }
+      if (!done)
         timer = setTimeout(check, visible ? 200 : 400);
     };
     const style = window.getComputedStyle(node);
@@ -67,16 +90,23 @@ function observePromoView(node, shown3) {
       observer.observe(node);
   };
   const click = (event) => {
-    if (event.isTrusted)
+    if (event.isTrusted) {
       commit();
+      if (duration)
+        publish(total + (since === void 0 ? 0 : performance.now() - since));
+    }
   };
   function stop() {
+    if (done)
+      return;
     done = true;
     cancel();
     observer.disconnect();
+    window.removeEventListener("pagehide", cancel);
     node.removeEventListener("click", click, true);
     document.removeEventListener("visibilitychange", refresh);
   }
+  window.addEventListener("pagehide", cancel);
   node.addEventListener("click", click, true);
   document.addEventListener("visibilitychange", refresh);
   refresh();
@@ -230,6 +260,7 @@ function sanitizePromoItems(raw) {
       title,
       body,
       url: e.url,
+      ...typeof e.requestId === "string" && /^[a-f0-9]{24}$/.test(e.requestId) && { requestId: e.requestId },
       ...cta && { cta },
       ...img && { image: img },
       ...img && typeof e.imageRatio === "string" && RATIO.test(e.imageRatio) && { imageRatio: e.imageRatio },
@@ -259,10 +290,11 @@ function attributedUrl(item) {
     const url = new URL(item.url);
     if (!ID.test(item.id))
       return item.url;
+    const tag = item.requestId && /^[0-9a-f]{24}$/.test(item.requestId) && item.id.length <= 38 ? item.id + "-r" + item.requestId : item.id;
     if (!url.search)
-      url.searchParams.set("promo", item.id);
+      url.searchParams.set("promo", tag);
     else if (!url.hash)
-      url.hash = `promo=${item.id}`;
+      url.hash = `promo=${tag}`;
     return url.href;
   } catch {
     return item.url;
@@ -523,6 +555,11 @@ function showPromo(parent, view) {
   const root = el("aside", `yf-promo yf-promo-${view.form}`);
   root.setAttribute("role", "complementary");
   root.setAttribute("aria-label", labels.sponsored);
+  const notify = (event, visibleMs) => {
+    if (!item.requestId)
+      return view.onEvent(event);
+    view.onEvent(event, { requestId: item.requestId, position: 1, visibleMs });
+  };
   let gone = false;
   let menuOpen = false;
   let stopView = () => {
@@ -541,7 +578,7 @@ function showPromo(parent, view) {
   go.title = `${item.title}
 ${item.body}`;
   go.addEventListener("click", () => {
-    view.onEvent("clicked");
+    notify("clicked");
     view.open(attributedUrl(item));
     remove();
   });
@@ -565,7 +602,7 @@ ${item.body}`;
     menu.append(button);
   };
   entry(labels.dismissApp || dismissAppLabel(), () => {
-    view.onEvent("dismissed_app");
+    notify("dismissed_app");
     view.onNever?.("app");
   });
   const setMenu = (open, focus = false) => {
@@ -594,7 +631,7 @@ ${item.body}`;
   close.title = labels.close;
   close.setAttribute("aria-label", labels.close);
   close.addEventListener("click", () => {
-    view.onEvent("dismissed");
+    notify("dismissed");
     remove();
   });
   const corner = el("div", "yf-promo-corner");
@@ -605,10 +642,12 @@ ${item.body}`;
     body.append(el("span", "yf-promo-cta", (item.cta || item.title).replace(/\s*→$/, "") + " \u2192"));
   root.append(go, productIcon(item), body);
   parent.append(root);
-  if (item.placement === "tools_menu" || window.parent !== window && typeof window.IntersectionObserver === "function" && item.placement !== "paywall")
-    stopView = observePromoView(root, () => view.onEvent("shown"));
+  if (item.requestId && typeof window.IntersectionObserver === "function") {
+    stopView = observePromoView(root, () => notify("shown"), (ms) => notify("visible", ms));
+  } else if (item.placement === "tools_menu" || window.parent !== window && typeof window.IntersectionObserver === "function" && item.placement !== "paywall")
+    stopView = observePromoView(root, () => notify("shown"));
   else
-    view.onEvent("shown");
+    notify("shown");
   return remove;
 }
 function fillToolEntry(card, tool, locale) {
@@ -684,7 +723,7 @@ function watchTools(panel, host, label2, signal, locale) {
     else
       panel.append(section);
     const displayed = catalog ? [catalog, ...tools] : tools;
-    views = Array.from(section.querySelectorAll("button"), (button, i) => observePromoView(button, () => host.promoEvent(displayed[i].id, "shown", "inline")));
+    views = Array.from(section.querySelectorAll("button"), (button, i) => watchEntry(button, host, displayed[i], i + 1));
   };
   const observer = new window.MutationObserver(() => void load());
   const stop = () => {
@@ -755,6 +794,15 @@ function mountPaywallCard(host, options) {
   }, { once: true });
   void load();
 }
+function menuEvent(host, item, position, event, visibleMs) {
+  if (item.requestId)
+    host.promoEvent(item.id, event, "inline", { requestId: item.requestId, position, visibleMs });
+  else if (event !== "visible")
+    host.promoEvent(item.id, event, "inline");
+}
+function watchEntry(button, host, item, position) {
+  return observePromoView(button, () => menuEvent(host, item, position, "shown"), item.requestId ? (ms) => menuEvent(host, item, position, "visible", ms) : void 0);
+}
 function appendCards(section, tools, host, locale, catalog = false) {
   for (const tool of tools) {
     const button = document.createElement("button");
@@ -763,7 +811,7 @@ function appendCards(section, tools, host, locale, catalog = false) {
     if (catalog)
       button.classList.add("account-catalog");
     button.addEventListener("click", () => {
-      host.promoEvent(tool.id, "clicked", "inline");
+      menuEvent(host, tool, Array.from(section.querySelectorAll("button")).indexOf(button) + 1, "clicked");
       host.openExternalUrl(attributedUrl(tool));
     });
     section.append(button);
@@ -2636,7 +2684,7 @@ async function createPro(host, ui, showToast2, options = {}) {
   if (canBuy && !isApple && host.capabilities.promo !== "none" && host.moreTools && host.promoEvent) {
     cleanups.push(mountPaidCatalog(panel, {
       moreTools: () => host.moreTools(),
-      promoEvent: (id, event, form) => host.promoEvent(id, event, form),
+      promoEvent: (...args) => host.promoEvent(...args),
       openExternalUrl(url) {
         if (host.openExternalUrl)
           host.openExternalUrl(url);
@@ -4858,8 +4906,8 @@ function createAccountHost(given) {
     async promoPreference(value) {
       return (await request("promo-preference", { value })).value;
     },
-    promoEvent(id, event, form) {
-      void request("promo-event", { id, event, form }).catch(() => {
+    promoEvent(id, event, form, view) {
+      void request("promo-event", { id, event, form, view }).catch(() => {
       });
     },
     disablePromo() {
@@ -4956,8 +5004,10 @@ function createPromoWelcome(host, options) {
       // A card in every host: a row is easily missed.
       form: "popup",
       labels: (typeof options.labels === "function" ? options.labels() : options.labels) ?? promoLabels(),
-      onEvent: (event) => {
-        host.promoEvent(item.id, event, form);
+      onEvent: (event, view) => {
+        host.promoEvent(item.id, event, form, ...view ? [view] : []);
+        if (event === "visible")
+          return;
         if (event !== "shown")
           queueMicrotask(close);
       },
@@ -5091,8 +5141,10 @@ function createPromoMoments(host, options) {
       item,
       form,
       labels: (typeof options.labels === "function" ? options.labels() : options.labels) ?? promoLabels(),
-      onEvent: (event) => {
-        host.promoEvent(item.id, event, form);
+      onEvent: (event, view) => {
+        host.promoEvent(item.id, event, form, ...view ? [view] : []);
+        if (event === "visible")
+          return;
         if (event !== "shown")
           queueMicrotask(() => {
             if (remove === take)
