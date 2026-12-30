@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.20 - 2026-12-30
+
+- Show the issue count, score and how to rerun a review from CLI and MCP results.
+
 ## 0.3.19 (2026-12-30)
 
 - Show the product catalog once in the paid account panel. Keep the product website available before purchase and refresh the offer when the purchase dialog opens.

@@ -8896,6 +8896,7 @@ var GENERATED_PRODUCTS = [
   { id: "batchdoc", name: "BatchDoc", homeDir: ".batchdoc" },
   { id: "bidmatch", name: "BidMatch", homeDir: ".bidmatch" },
   { id: "briefcheck", name: "BriefCheck", homeDir: ".briefcheck" },
+  { id: "citefolio", name: "CiteFolio", homeDir: ".citefolio" },
   { id: "citeproof", name: "CiteProof", homeDir: ".citeproof" },
   { id: "claimdiff", name: "ClaimDiff", homeDir: ".claimdiff" },
   { id: "collectcheck", name: "CollectCheck", homeDir: ".collectcheck" },
@@ -8933,6 +8934,7 @@ var GENERATED_PRODUCTS = [
   { id: "planvas", name: "Planvas", homeDir: ".planvas" },
   { id: "playpeek", name: "PlayPeek", homeDir: ".playpeek" },
   { id: "postguard", name: "PostGuard", homeDir: ".postguard" },
+  { id: "promptwake", name: "PromptWake", homeDir: ".promptwake" },
   { id: "proofstage", name: "ProofStage", homeDir: ".proofstage" },
   { id: "redmast", name: "RedMast", homeDir: ".redmast" },
   { id: "researchmap", name: "ResearchMap", homeDir: ".researchmap" },
@@ -10498,11 +10500,11 @@ async function waitFor(ctx, origin, token, email3) {
   }).catch(() => {
   });
 }
-function scheduleWait(ctx, delay) {
+function scheduleWait(ctx, delay2) {
   clearTimeout(ctx.waitTimer);
   if (ctx.disposed || !ctx.waiting.length)
     return;
-  ctx.waitTimer = setTimeout(() => void checkWaiting(ctx).catch(() => scheduleWait(ctx, WAIT_SLOW_MS)), delay);
+  ctx.waitTimer = setTimeout(() => void checkWaiting(ctx).catch(() => scheduleWait(ctx, WAIT_SLOW_MS)), delay2);
   ctx.waitTimer.unref();
 }
 async function checkWaiting(ctx) {
@@ -11155,11 +11157,11 @@ async function sessionChangedElsewhere(ctx) {
     return false;
   return await storageStamp(ctx.storage) !== ctx.sessionStamp;
 }
-function schedule(ctx, delay) {
+function schedule(ctx, delay2) {
   clearTimeout(ctx.timer);
   if (ctx.disposed)
     return;
-  ctx.timer = setTimeout(() => void refresh(ctx), delay);
+  ctx.timer = setTimeout(() => void refresh(ctx), delay2);
   ctx.timer.unref();
 }
 async function rememberProCheck(ctx, token, active, account) {
@@ -11229,7 +11231,7 @@ function refresh(ctx) {
   const version2 = ctx.generation;
   ctx.connection = (async () => {
     let token;
-    let delay = 6e4;
+    let delay2 = 6e4;
     let offlinePro;
     try {
       const origin = billingOrigin(ctx.kit, ctx.getOrigin());
@@ -11278,7 +11280,7 @@ function refresh(ctx) {
             const checkoutUrl = latest.pendingCheckoutUrl;
             await ctx.storage.write(sessionRecord(ctx, { origin, token: pending, ...typeof checkoutUrl === "string" && { checkoutUrl } }));
             token = pending;
-            delay = 2500;
+            delay2 = 2500;
             update(ctx, false);
           });
         }
@@ -11318,11 +11320,11 @@ function refresh(ctx) {
       applyEntitlement(ctx, state);
       if (state.connected === true || state.pending !== true)
         await rememberProCheck(ctx, record2.token, serverSaysPro(ctx, state), ctx.current.account);
-      delay = !unlocks(ctx, state) && (state.pending === true || Date.now() < ctx.fastPollUntil) ? 2500 : 6e4;
+      delay2 = !unlocks(ctx, state) && (state.pending === true || Date.now() < ctx.fastPollUntil) ? 2500 : 6e4;
     } catch {
       const awaited = Date.now() < ctx.fastPollUntil;
       if (awaited)
-        delay = 2500;
+        delay2 = 2500;
       if (version2 === ctx.generation)
         ctx.retryAfter = Date.now() + (awaited ? 2e3 : 3e4);
       if (version2 === ctx.generation && offlinePro) {
@@ -11333,7 +11335,7 @@ function refresh(ctx) {
         update(ctx, false);
     } finally {
       if (version2 === ctx.generation && token)
-        schedule(ctx, delay);
+        schedule(ctx, delay2);
     }
   })().finally(() => {
     ctx.connection = void 0;
@@ -12747,6 +12749,7 @@ var import_node_os8 = require("node:os");
 var import_node_path16 = require("node:path");
 
 // ../../packages/kit-node/dist/stop.js
+var import_promises4 = require("node:timers/promises");
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs14 = require("node:fs");
 var import_node_http2 = require("node:http");
@@ -12770,7 +12773,7 @@ var import_node_path18 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.19",
+  version: "0.3.20",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",
@@ -55715,6 +55718,9 @@ function createMcpServer(options = {}) {
           result.summary,
           ...[...result.findings].sort((a2, b2) => b2.weight - a2.weight).slice(0, 20).map((f2) => `- [${f2.ruleId}] (${f2.severity}) ${f2.file}:${f2.line}:${f2.col} \u2014 ${f2.message} Fix: ${f2.fix}`)
         ];
+        if (result.findings.length) lines.push(
+          `After editing, rerun domcraft_audit on the updated inputs. Compare with ${result.findings.length} findings and a score of ${result.craftScore}. Check that the affected rules pass.`
+        );
         return {
           content: [{ type: "text", text: lines.join("\n") }],
           structuredContent: result
@@ -56176,6 +56182,9 @@ ${f2.severity} ${f2.ruleId} ${where}
   Fix: ${f2.fix}
 `);
         }
+        if (shown.length) process.stdout.write(`
+After editing, repeat this audit on the same files. Compare with ${result.findings.length} findings and a score of ${result.craftScore}.
+`);
         const rest = result.findings.length - shown.length;
         if (rest > 0) process.stdout.write(`
 ${rest} more: add --json for the full list.
