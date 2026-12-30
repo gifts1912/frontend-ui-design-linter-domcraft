@@ -1138,3 +1138,26 @@ body:has(#account-panel:not([hidden])) .yf-promo-welcome, body:has(#upgrade:not(
   border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: 0 8px 26px #0002;
 }
 .yf-tools-panel .account-tools { border-top: 0; }
+
+#account-panel .account-promo-pref:not([hidden]) {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 16px; font-size: 12px; color: var(--ui-muted); border-top: 1px solid var(--ui-border);
+}
+#account-panel .account-promo-pref select {
+  max-width: 55%; padding: 4px 6px; font: inherit; color: inherit; background: transparent;
+  border-radius: 6px; border: 1px solid var(--ui-border);
+}
+#account-panel:has(.phone-sign-in, .wechat-pay) > .account-promo-pref:not([hidden]) { display: none; }
+
+/* The standalone menu sits outside the account panel and inherits the host's button styles. */
+.yf-tools-panel .account-tools { display: grid; gap: 6px; padding: 7px; }
+.yf-tools-panel .account-tools > button {
+  position: relative; display: grid; gap: 4px; width: 100%; padding: 11px 30px 11px 12px;
+  border: 1px solid var(--ui-border, #8884); border-radius: 8px; margin: 0;
+  text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+  background: var(--ui-solid, Canvas); color: var(--ui-text, CanvasText); font: inherit;
+}
+.yf-tools-panel .account-tools > button:is(:hover,:focus-visible) { background: var(--ui-hover, #8882); }
+.yf-tools-panel .account-tools strong { font-size: 14px; font-weight: 650; line-height: 1.4; }
+.yf-tools-panel .account-tools span { font-size: 13px; font-weight: 400; line-height: 1.5; opacity: .82; }
+.yf-tools-panel .account-tools > button::after { content: "↗"; position: absolute; top: 8px; right: 11px; opacity: .75; }

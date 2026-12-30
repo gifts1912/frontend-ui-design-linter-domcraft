@@ -1,4 +1,89 @@
-// ../../packages/kit-core/dist/promo.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/menu-visibility.js
+function observePromoView(node, shown3) {
+  if (typeof window.IntersectionObserver !== "function")
+    return () => {
+    };
+  let timer;
+  let port;
+  let since;
+  let done = false;
+  const cancel = () => {
+    clearTimeout(timer);
+    port?.close();
+    port = void 0;
+    since = void 0;
+  };
+  const commit = () => {
+    if (!done && node.isConnected && !document.hidden && !node.closest("[hidden]")) {
+      stop();
+      shown3();
+    }
+  };
+  const check = () => {
+    if (done || !node.isConnected || document.hidden)
+      return cancel();
+    const r = node.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const sample = (visible) => {
+      clearTimeout(timer);
+      port?.close();
+      port = void 0;
+      if (done)
+        return;
+      if (!visible)
+        since = void 0;
+      else
+        since ??= performance.now();
+      if (since !== void 0 && performance.now() - since >= 1e3)
+        commit();
+      else
+        timer = setTimeout(check, visible ? 200 : 400);
+    };
+    const style = window.getComputedStyle(node);
+    if (style.visibility !== "visible" || style.opacity === "0" || !node.contains(document.elementFromPoint(x, y)))
+      return sample(false);
+    if (window.parent === window || typeof MessageChannel !== "function")
+      return sample(true);
+    const channel = new MessageChannel();
+    port = channel.port1;
+    port.onmessage = (e) => {
+      if (port === channel.port1)
+        sample(e.data === true);
+    };
+    window.parent.postMessage({ type: "yunfan:panel-visible", x: x / innerWidth, y: y / innerHeight }, "*", [channel.port2]);
+    timer = setTimeout(() => sample(true), 150);
+  };
+  const observer = new window.IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      cancel();
+      if (!done && entry.isIntersecting && entry.intersectionRatio >= 0.5)
+        check();
+    }
+  }, { threshold: [0, 0.5] });
+  const refresh = () => {
+    cancel();
+    observer.disconnect();
+    if (!done && !document.hidden)
+      observer.observe(node);
+  };
+  const click = (event) => {
+    if (event.isTrusted)
+      commit();
+  };
+  function stop() {
+    done = true;
+    cancel();
+    observer.disconnect();
+    node.removeEventListener("click", click, true);
+    document.removeEventListener("visibilitychange", refresh);
+  }
+  node.addEventListener("click", click, true);
+  document.addEventListener("visibilitychange", refresh);
+  refresh();
+  return stop;
+}
+
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/promo.js
 var ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 var APP = /^[a-z][a-z0-9-]{0,31}$/;
 var PLACEMENT = /^[a-z][a-z0-9_]{0,31}$/;
@@ -184,7 +269,7 @@ function attributedUrl(item) {
   }
 }
 
-// ../../packages/kit-core/dist/products.generated.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/products.generated.js
 var GENERATED_PRODUCTS = [
   { id: "actioninbox", name: "ActionInbox", homeDir: ".actioninbox" },
   { id: "aigccheck", name: "AigcCheck", homeDir: ".aigccheck" },
@@ -251,10 +336,10 @@ var GENERATED_PRODUCTS = [
   { id: "wiredag", name: "WireDag", homeDir: ".wiredag" }
 ];
 
-// ../../packages/kit-core/dist/products.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/products.js
 var YUNFAN_PRODUCTS = GENERATED_PRODUCTS;
 
-// ../../packages/kit-core/dist/pii.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/pii.js
 var GAP = "\\s?(?:\u53F7\u7801|\u53F7|No\\.?|Number)?\\s*[:(\\[]?\\s*";
 var label = (words, value) => new RegExp(`(?<=(?:${words})${GAP})${value}`, "gi");
 var SEP = "[-\\s./\xB7_]{0,2}";
@@ -283,7 +368,7 @@ var RULES = [
   ["\u4F4F\u5740", /(?<![A-Za-z])P\.? ?O\.? Box \d{1,6}/gi]
 ];
 
-// ../../packages/kit-core/dist/ai-label.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/ai-label.js
 var TOOL = "(?:AIGC|AI|\u4EBA\u5DE5\u667A\u80FD|\u5927\u8BED\u8A00\u6A21\u578B|\u5927\u6A21\u578B|\u751F\u6210\u5F0F|\u667A\u80FD\u52A9\u624B|DeepSeek|Chat ?GPT|GPT|\u8C46\u5305|Kimi|\u901A\u4E49\u5343\u95EE|\u901A\u4E49|\u5343\u95EE|Qwen|\u6587\u5FC3\u4E00\u8A00|\u6587\u5C0F\u8A00|\u5143\u5B9D|\u6DF7\u5143|\u667A\u8C31\u6E05\u8A00|ChatGLM|Claude|Gemini|Copilot|\u8BAF\u98DE\u661F\u706B|\u661F\u706B|\u5373\u68A6|\u53EF\u7075|Midjourney|Stable ?Diffusion|Grok|MiniMax|\u6D77\u87BA)";
 var MAKE = "(?:\u751F\u6210|\u5408\u6210|\u8F85\u52A9|\u534F\u52A9|\u521B\u4F5C|\u64B0\u5199|\u5199\u4F5C|\u5236\u4F5C|\u7ED8\u5236|\u6DA6\u8272|\u6539\u5199|\u7FFB\u8BD1|\u6821\u5BF9)";
 var THING = "(?:\u6587|\u8BBA\u6587|\u6587\u7AE0|\u5185\u5BB9|\u7BC7|\u56FE|\u6BB5|\u62A5\u544A|\u7A3F\u4EF6|\u7A3F|\u4F5C\u54C1|\u89C6\u9891|\u97F3\u9891|\u56FE\u7247|\u56FE\u50CF|\u63D2\u56FE|\u914D\u56FE|\u5C01\u9762|\u6587\u5B57|\u6587\u6848|\u6458\u8981|\u8BD1\u6587)";
@@ -307,10 +392,10 @@ var LABELS = [
 ].map((source) => new RegExp(source, "giu"));
 var NAMES_AI = new RegExp(TOOL, "iu");
 
-// ../../packages/kit-core/dist/paper.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/paper.js
 var CITATIONS = new RegExp(`${/\[\d[\d\s,，、–—~-]*\]|［\d[\d\s,，、–—~-]*］|〔\d[\d\s,，、–—~-]*〕/.source}`, "gu");
 
-// ../../packages/kit-core/dist/index.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-core/dist/index.js
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function hasAccess(state, now = Date.now()) {
   return state.pro || (state.trialUntil ?? 0) > now || state.freeQuota?.activeAllowed === true;
@@ -320,7 +405,7 @@ function trialDaysLeft(state, now = Date.now()) {
   return remaining > 0 ? Math.ceil(remaining / DAY_MS) : 0;
 }
 
-// ../../packages/kit-web/dist/notehandoff.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/notehandoff.js
 var ZHIYUAN_SITE_APP = "zhiyuanv";
 var NOTE_HANDOFF_APP = "noterecall";
 var ZHIYUAN_SITE_PARTS = [
@@ -402,7 +487,7 @@ function fillProductCard(card, product, tag) {
   card.replaceChildren(productIcon(product), text2);
 }
 
-// ../../packages/kit-web/dist/promo.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/promo.js
 var LABELS2 = {
   zh: { sponsored: "\u63A8\u5E7F", close: "\u5173\u95ED", more: "\u66F4\u591A", dismissApp: "\u4E0D\u518D\u63A8\u8350\u8FD9\u4E2A\u4EA7\u54C1" },
   en: { sponsored: "Promoted", close: "Close", more: "More", dismissApp: "Don't recommend this product" }
@@ -433,7 +518,10 @@ function showPromo(parent, view) {
   root.setAttribute("aria-label", labels.sponsored);
   let gone = false;
   let menuOpen = false;
+  let stopView = () => {
+  };
   const remove = () => {
+    stopView();
     if (gone)
       return;
     gone = true;
@@ -510,14 +598,17 @@ ${item.body}`;
     body.append(el("span", "yf-promo-cta", (item.cta || item.title).replace(/\s*→$/, "") + " \u2192"));
   root.append(go, productIcon(item), body);
   parent.append(root);
-  view.onEvent("shown");
+  if (item.placement === "tools_menu" || window.parent !== window && typeof window.IntersectionObserver === "function" && item.placement !== "paywall")
+    stopView = observePromoView(root, () => view.onEvent("shown"));
+  else
+    view.onEvent("shown");
   return remove;
 }
 function fillToolEntry(card, tool, locale) {
   fillProductCard(card, tool, LABELS2[locale ?? pageLocale()].sponsored);
 }
 
-// ../../packages/kit-web/dist/more-tools.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/more-tools.js
 var HEADING = { zh: "\u66F4\u591A\u5DE5\u5177", en: "More tools" };
 function mountMoreTools(host, options = {}) {
   mountPaywallCard(host, options);
@@ -537,11 +628,13 @@ function mountPaidCatalog(panel, host) {
 }
 function watchTools(panel, host, label2, signal, locale) {
   activeMenus.get(panel)?.();
-  const catalogOnly = label2 === void 0;
+  const paidOnly = label2 === void 0;
   let section;
   let drawn = "";
   let asked = 0;
+  let views = [];
   const clear = () => {
+    views.splice(0).forEach((stop2) => stop2());
     section?.remove();
     section = void 0;
     drawn = "";
@@ -549,16 +642,16 @@ function watchTools(panel, host, label2, signal, locale) {
   const load = async () => {
     const turn = ++asked;
     const paid = panel.dataset.paid === "true";
-    if (section && section.dataset.paid !== String(paid))
+    if (panel.hidden || section && section.dataset.paid !== String(paid))
       clear();
-    if (panel.hidden || signal?.aborted || catalogOnly && !paid)
+    if (panel.hidden || signal?.aborted || paidOnly && !paid)
       return;
     const result = await host.moreTools().catch(() => void 0);
     if (turn !== asked || panel.hidden || signal?.aborted || result === void 0)
       return;
     const entries = sanitizePromoItems(result);
     const catalog = paid ? entries.find((tool) => tool.app === "zhiyuanv") : void 0;
-    const tools = catalogOnly ? [] : entries.filter((tool) => !catalog || tool.app !== catalog.app);
+    const tools = entries.filter((tool) => (!paidOnly || tool.id.startsWith("rr-")) && (!catalog || tool.app !== catalog.app));
     const list2 = JSON.stringify([catalog, tools]);
     if (list2 === drawn)
       return;
@@ -572,9 +665,9 @@ function watchTools(panel, host, label2, signal, locale) {
     section.dataset.paid = String(paid);
     if (catalog)
       appendCards(section, [catalog], host, locale, true);
-    if (label2 && tools.length) {
+    if (tools.length) {
       const heading = document.createElement("p");
-      heading.textContent = label2;
+      heading.textContent = label2 ?? HEADING[locale ?? (/^zh/i.test(document.documentElement.lang || navigator.language || "") ? "zh" : "en")];
       section.append(heading);
       appendCards(section, tools, host, locale);
     }
@@ -583,6 +676,8 @@ function watchTools(panel, host, label2, signal, locale) {
       feedback.before(section);
     else
       panel.append(section);
+    const displayed = catalog ? [catalog, ...tools] : tools;
+    views = Array.from(section.querySelectorAll("button"), (button, i) => observePromoView(button, () => host.promoEvent(displayed[i].id, "shown", "inline")));
   };
   const observer = new window.MutationObserver(() => void load());
   const stop = () => {
@@ -594,7 +689,7 @@ function watchTools(panel, host, label2, signal, locale) {
     clear();
   };
   activeMenus.set(panel, stop);
-  observer.observe(panel, { attributes: true, attributeFilter: ["hidden", "data-paid"] });
+  observer.observe(panel, { attributes: true, attributeFilter: ["hidden", "data-paid", "data-promo-pref"] });
   signal?.addEventListener("abort", stop, { once: true });
   void load();
   return stop;
@@ -606,20 +701,35 @@ function mountPaywallCard(host, options) {
     return;
   let drawn = "";
   let shown3;
+  let stopView = () => {
+  };
   let asking = false;
   const load = async () => {
-    if (asking || paywall.hidden || card.hidden)
+    if (paywall.hidden || card.hidden) {
+      stopView();
+      drawn = "";
+      return;
+    }
+    if (asking)
       return;
     asking = true;
     const tools = await host.moreTools().catch(() => void 0);
     asking = false;
-    if (!tools || options.signal?.aborted)
+    if (!tools || options.signal?.aborted || paywall.hidden || card.hidden)
       return;
     shown3 = tools[0];
     card.style.display = shown3 ? "" : "none";
     const next = JSON.stringify(shown3 ?? null);
-    if (!shown3 || next === drawn)
+    if (next === drawn)
       return;
+    stopView();
+    if (!shown3) {
+      drawn = "";
+      delete card.dataset.promo;
+      return;
+    }
+    const id = shown3.id;
+    stopView = observePromoView(card, () => host.promoEvent(id, "shown", "popup"));
     drawn = next;
     fillToolEntry(card, shown3, options.locale);
     card.dataset.promo = shown3.id;
@@ -632,7 +742,10 @@ function mountPaywallCard(host, options) {
   const observer = new window.MutationObserver(() => void load());
   for (const one of [paywall, card])
     observer.observe(one, { attributes: true, attributeFilter: ["hidden"] });
-  options.signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
+  options.signal?.addEventListener("abort", () => {
+    stopView();
+    observer.disconnect();
+  }, { once: true });
   void load();
 }
 function appendCards(section, tools, host, locale, catalog = false) {
@@ -650,7 +763,7 @@ function appendCards(section, tools, host, locale, catalog = false) {
   }
 }
 
-// ../../packages/kit-web/dist/paywall-promo.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/paywall-promo.js
 function loadPaywallPromo(slot, host, locale, visible) {
   let stopped = false;
   let remove;
@@ -709,7 +822,7 @@ function loadPaywallPromo(slot, host, locale, visible) {
   return stop;
 }
 
-// ../../packages/kit-web/dist/editor-frame.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/editor-frame.js
 var EDITOR_OPEN_MESSAGE = "yunfan-open";
 function editorOpener() {
   if (typeof window === "undefined" || window.parent === window)
@@ -770,7 +883,7 @@ function followColorScheme(signal) {
   signal?.addEventListener("abort", () => scheme.removeEventListener?.("change", apply), { once: true });
 }
 
-// ../../packages/kit-web/dist/new-version.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/new-version.js
 var SEEN = "yunfan.newVersion.seen";
 function createNewVersionView(options) {
   const { t, panel, openDownload } = options;
@@ -860,7 +973,7 @@ function createNewVersionView(options) {
   };
 }
 
-// ../../packages/kit-web/dist/feedback.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/feedback.js
 var MAX_IMAGES = 4;
 var MAX_IMAGE_BYTES = 512 * 1024;
 var MAX_CANVAS_EDGE = 1600;
@@ -1517,7 +1630,7 @@ function createFeedbackController(api, ui, options = {}) {
   };
 }
 
-// ../../packages/kit-web/dist/phone-sign-in.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/phone-sign-in.js
 function createPhoneSignIn({ t, applyI18n, locale, hasDomesticWechat }, api, onSignedIn, magicLinkMode = false, appleMode = false, onWebPayment) {
   const template = document.querySelector("#phone-sign-in-template");
   const form = template.content.firstElementChild.cloneNode(true);
@@ -1817,7 +1930,7 @@ function createPhoneSignIn({ t, applyI18n, locale, hasDomesticWechat }, api, onS
   };
 }
 
-// ../../packages/kit-web/dist/card-form.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/card-form.js
 var SESSION = /^https:\/\/(?:test\.)?checkout\.dodopayments\.com\/session\/cks_[A-Za-z0-9_-]+$/;
 var RESIZE = "[dodo-iframe-resize]";
 var SILENT_MS = 15e3;
@@ -1910,7 +2023,7 @@ function mountCardForm(slot, url, title, onEvent) {
   return remove;
 }
 
-// ../../packages/kit-web/dist/wechat-pay.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/wechat-pay.js
 function formatMoney(symbol, minor) {
   if (!Number.isFinite(minor) || minor <= 0)
     return `${symbol}0`;
@@ -2431,7 +2544,7 @@ function createWechatPay(ui, orderPro, checkLicense, getAccount, onPaid, openCar
   };
 }
 
-// ../../packages/kit-web/dist/pro.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/pro.js
 var $ = (sel) => document.querySelector(sel);
 var bundlePage = (app, locale) => app === "inkmap" ? `https://www.zhiyuanv.com/${locale === "en" ? "en/" : ""}inkmap.html` : app === "noterecall" ? `https://www.zhiyuanv.com/${locale === "en" ? "en/" : ""}notehandoff.html` : `https://www.zhiyuanv.com/software.html${locale === "en" ? "?lang=en" : ""}`;
 async function createPro(host, ui, showToast2, options = {}) {
@@ -2524,6 +2637,60 @@ async function createPro(host, ui, showToast2, options = {}) {
           window.open(url, "_blank", "noopener,noreferrer");
       }
     }));
+  }
+  if (!isApple && host.capabilities.promo !== "none" && host.promoPreference) {
+    const label2 = document.createElement("label");
+    label2.className = "account-promo-pref";
+    const caption = document.createElement("span");
+    const select = document.createElement("select");
+    label2.append(caption, select);
+    label2.hidden = true;
+    const feedback = panel.querySelector("#account-feedback-bar");
+    if (feedback)
+      feedback.before(label2);
+    else
+      panel.append(label2);
+    let sequence = 0;
+    const load = async () => {
+      if (panel.hidden)
+        return;
+      const turn = ++sequence;
+      const value = await host.promoPreference().catch(() => void 0);
+      if (turn !== sequence || !value)
+        return;
+      const zh = locale() === "zh";
+      caption.textContent = zh ? "\u672C\u673A\u63D2\u4EF6\u63A8\u8350" : "Recommendations on this device";
+      select.replaceChildren();
+      const choices = zh ? ["\u4E2A\u6027\u5316\u63A8\u8350", "\u901A\u7528\u63A8\u8350", "\u5173\u95ED\u63A8\u8350"] : ["Personalized", "Standard", "Off"];
+      ["personal", "standard", "off"].forEach((id, i) => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = choices[i];
+        select.append(option);
+      });
+      select.value = value;
+      label2.hidden = false;
+    };
+    select.onchange = async () => {
+      select.disabled = true;
+      try {
+        const saved = await host.promoPreference(select.value);
+        select.value = saved;
+        panel.dataset.promoPref = saved;
+      } catch {
+        await load();
+      } finally {
+        select.disabled = false;
+      }
+    };
+    const watch = new window.MutationObserver(() => void load());
+    watch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    void load();
+    cleanups.push(() => {
+      sequence++;
+      watch.disconnect();
+      label2.remove();
+    });
   }
   const wechatOnly = () => ui.cardAmountCents === 0 && ui.hasDomesticWechat?.() === true;
   const isFreeProduct = () => ui.freeProduct?.() === true;
@@ -3577,7 +3744,7 @@ async function createPro(host, ui, showToast2, options = {}) {
   };
 }
 
-// ../../packages/kit-web/dist/markup.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/markup.js
 var ACCOUNT_HTML = '    <div id="account">\n      <button id="pro" type="button" aria-expanded="false" aria-controls="account-panel" hidden>\n        <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg><span id="account-unread-dot" class="account-unread-dot" hidden></span></span>\n        <span id="account-badge"></span>\n      </button>\n      <section id="account-panel" aria-labelledby="account-heading" hidden>\n        <div class="account-identity">\n          <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3.2 13.4c.7-2.2 2.5-3.4 4.8-3.4s4.1 1.2 4.8 3.4"/></svg></span>\n          <div class="account-identity-meta">\n            <p id="account-text"></p>\n            <h2 id="account-heading" data-i18n="accountHeading"></h2>\n          </div>\n        </div>\n        <div class="account-plan">\n          <div id="account-plan-status" class="account-plan-status">\n            <div class="account-plan-head">\n              <span class="account-plan-dot" aria-hidden="true"></span>\n              <strong id="account-plan-title"></strong>\n            </div>\n            <p id="account-plan-detail"></p>\n            <p id="account-usage" class="account-usage" hidden></p>\n          </div>\n          <div id="account-perks" class="account-perks" hidden>\n            <div class="account-perks-head">\n              <span class="account-perks-label"><span class="pro-mini-badge">PRO</span><span data-i18n="proPerksTitle"></span></span>\n              <span class="account-perks-price" data-i18n="proPriceTag"></span>\n            </div>\n            <ul class="account-perks-list">%PERKS%\n            </ul>\n            <a id="account-product-page" class="product-showcase-link" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" data-i18n="productPageLink" hidden></a>\n          </div>\n        </div>\n        <div class="account-primary">\n          <button id="account-bind-email" class="buy" type="button" data-i18n="bindEmailBtn" hidden></button>\n          <button id="account-buy" class="buy" type="button" data-i18n="buyPro" hidden></button>\n          <button id="account-restore-apple" class="account-menu-item" type="button" data-i18n="restoreApple" hidden></button>\n          <button id="account-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n          <a id="account-buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="16 16 480 480" width="40" height="40" aria-hidden="true"><rect x="16" y="16" width="480" height="480" rx="114" fill="#172554"/><path fill="#1e3a8a" fill-opacity="0.6" d="M130 16H382A114 114 0 0 1 496 130V232Q256 304 16 252V130A114 114 0 0 1 130 16Z"/><path fill="#fff" d="M244 96C249 96 254 100 256 107C266 178 264 256 252 332C251 338 246 342 240 342L130 350C122 351 117 343 120 336C160 254 202 172 236 102C238 98 241 96 244 96Z"/><path fill="#93c5fd" fill-opacity="0.38" d="M244 96C249 96 254 100 256 107C266 178 264 256 252 332C251 338 246 342 240 342L210 344C228 262 239 178 244 96Z"/><path fill="#22d3ee" d="M284 156C288 154 293 155 297 158C350 198 386 260 394 328C395 336 389 342 381 342H274C267 342 262 336 264 329C278 274 284 216 280 164C280 160 281 157 284 156Z"/><path fill="#38bdf8" d="M110 388C176 368 294 378 404 358C409 357 413 363 409 367C374 406 308 422 226 418C172 415 134 404 109 395C104 393 105 389 110 388Z"/><path fill="#fbbf24" d="M366 94C368 112 374 118 392 120C374 122 368 128 366 146C364 128 358 122 340 120C358 118 364 112 366 94Z"/></svg>\n        <span class="bundle-card-text"><span class="bundle-card-tag" data-i18n="bundleTag"></span><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n      </a>\n        </div>\n        <div id="account-feedback-bar" class="account-feedback-bar" hidden>\n          <button id="account-feedback-btn" class="account-menu-item account-feedback-btn" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.8A1.3 1.3 0 0 1 3.8 2.5h8.4a1.3 1.3 0 0 1 1.3 1.3v5.6a1.3 1.3 0 0 1-1.3 1.3H6.4l-3.1 2.5v-2.5H3.8a1.3 1.3 0 0 1-1.3-1.3Z"/></svg><span data-i18n="feedbackMenu"></span><span id="account-feedback-unread" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <div id="account-actions" class="account-actions" hidden>\n          <button id="switch-account" class="account-menu-item" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2.5 13.5 5 11 7.5"/><path d="M2.5 5h11"/><path d="M5 13.5 2.5 11 5 8.5"/><path d="M13.5 11h-11"/></svg><span data-i18n="switchAccount"></span></button>\n          <button id="cancel-renewal" class="account-menu-item" type="button" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8 11.8 4.2"/></svg><span id="cancel-renewal-text"></span></button>\n          <button id="sign-out" class="account-menu-item danger" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4c0 .72.58 1.3 1.3 1.3H6"/><path d="M10.5 11 13.5 8l-3-3"/><path d="M13.5 8H6.5"/></svg><span data-i18n="signOut"></span></button>\n        </div>\n        <div id="account-phone-slot"></div>\n        <p id="account-message" class="billing-message" role="status" hidden></p>\n      </section>\n    </div>\n';
 var DIALOGS_HTML = '  <div id="upgrade" hidden>\n    <div class="upgrade-card" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">\n      <button class="upgrade-close" data-i18n-title="close">\xD7</button>\n      <div class="upgrade-head">\n        <span class="pro-pill">PRO</span>\n        <h2 id="upgrade-title" data-i18n="proTitle"></h2>\n      </div>\n      <p class="upgrade-sub" data-i18n="proSubtitle"></p>\n      <p id="trial-status" hidden></p>\n      <p id="trial-expired-message" data-i18n="trialExpired" hidden></p>\n      <p id="upgrade-usage" class="upgrade-usage" hidden></p>\n      <p class="upgrade-locked" hidden></p>\n      <p id="upgrade-account" hidden></p>\n      <ul class="upgrade-features"></ul>\n      <div class="upgrade-buy">\n        <button id="buy-pro" class="buy" type="button" data-i18n="buyPro" hidden></button>\n        <button id="upgrade-sign-in" class="buy" type="button" data-i18n="signIn" hidden></button>\n        <button id="restore-apple" class="link-btn" type="button" data-i18n="restoreApple" hidden></button>\n      </div>\n      <div id="upgrade-account-actions" class="account-actions" hidden>\n        <button id="upgrade-switch-account" class="link-btn" type="button" data-i18n="switchAccount"></button>\n        <button id="upgrade-sign-out" class="link-btn danger" type="button" data-i18n="signOut"></button>\n      </div>\n      <div id="upgrade-phone-slot"></div>\n      <p id="checkout-msg" class="billing-message" role="status" hidden></p>\n      <a id="upgrade-product-page" class="product-showcase-link" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" data-i18n="productPageLink" hidden></a>\n      <div class="upgrade-promo" hidden></div>\n      <a id="buy-bundle" class="bundle-card" href="https://www.zhiyuanv.com/software.html" target="_blank" rel="noopener noreferrer" hidden>\n        <svg class="bundle-card-icon" viewBox="16 16 480 480" width="40" height="40" aria-hidden="true"><rect x="16" y="16" width="480" height="480" rx="114" fill="#172554"/><path fill="#1e3a8a" fill-opacity="0.6" d="M130 16H382A114 114 0 0 1 496 130V232Q256 304 16 252V130A114 114 0 0 1 130 16Z"/><path fill="#fff" d="M244 96C249 96 254 100 256 107C266 178 264 256 252 332C251 338 246 342 240 342L130 350C122 351 117 343 120 336C160 254 202 172 236 102C238 98 241 96 244 96Z"/><path fill="#93c5fd" fill-opacity="0.38" d="M244 96C249 96 254 100 256 107C266 178 264 256 252 332C251 338 246 342 240 342L210 344C228 262 239 178 244 96Z"/><path fill="#22d3ee" d="M284 156C288 154 293 155 297 158C350 198 386 260 394 328C395 336 389 342 381 342H274C267 342 262 336 264 329C278 274 284 216 280 164C280 160 281 157 284 156Z"/><path fill="#38bdf8" d="M110 388C176 368 294 378 404 358C409 357 413 363 409 367C374 406 308 422 226 418C172 415 134 404 109 395C104 393 105 389 110 388Z"/><path fill="#fbbf24" d="M366 94C368 112 374 118 392 120C374 122 368 128 366 146C364 128 358 122 340 120C358 118 364 112 366 94Z"/></svg>\n        <span class="bundle-card-text"><span class="bundle-card-tag" data-i18n="bundleTag"></span><strong data-i18n="bundleTitle"></strong><span data-i18n="bundleBody"></span></span>\n      </a>\n      <div id="upgrade-fallback-wrap" class="upgrade-fallback-wrap" hidden>\n        <button id="upgrade-fallback-btn" type="button" class="link-btn upgrade-fallback-link"></button>\n      </div>\n      <div id="upgrade-feedback-wrap" class="upgrade-feedback-wrap" hidden>\n        <button id="upgrade-feedback-btn" type="button" class="link-btn upgrade-feedback-link" data-i18n="paywallFeedback"></button>\n      </div>\n    </div>\n  </div>\n\n  <div id="yunfan-feedback" hidden>\n    <div class="yf-fb-card" role="dialog" aria-modal="true" aria-labelledby="yunfan-feedback-title">\n      <div class="yf-fb-head">\n        <h2 id="yunfan-feedback-title" data-i18n="feedbackTitle"></h2>\n        <div class="yf-fb-tabs" role="tablist">\n          <button id="yf-fb-tab-compose" type="button" role="tab" aria-selected="true" class="yf-fb-tab is-active" data-i18n="feedbackTabCompose"></button>\n          <button id="yf-fb-tab-mine" type="button" role="tab" aria-selected="false" class="yf-fb-tab"><span data-i18n="feedbackTabMine"></span><span id="yf-fb-mine-badge" class="account-feedback-pill" hidden></span></button>\n        </div>\n        <button id="yf-fb-close" type="button" class="upgrade-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n      </div>\n      <form id="yf-fb-compose-pane" class="yf-fb-body">\n        <div class="yf-fb-cats" role="radiogroup">\n          <button type="button" class="yf-fb-cat is-active" data-fb-cat="bug" data-i18n="feedbackCatBug"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="feature" data-i18n="feedbackCatFeature"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="billing" data-i18n="feedbackCatBilling"></button>\n          <button type="button" class="yf-fb-cat" data-fb-cat="ux" data-i18n="feedbackCatUx"></button>\n        </div>\n        <div id="yf-fb-dropzone" class="yf-fb-dropzone">\n          <textarea id="yf-fb-content" rows="4" maxlength="4000" data-i18n-placeholder="feedbackPlaceholder"></textarea>\n          <div class="yf-fb-media-bar">\n            <div id="yf-fb-thumbs" class="yf-fb-thumbs"></div>\n            <button id="yf-fb-add-img" type="button" class="yf-fb-add-img"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><circle cx="5.6" cy="6" r="1.1"/><path d="m2.5 11.5 3.4-3.2 2.6 2.4 2.1-1.9 2.9 2.7"/></svg><span data-i18n="feedbackAddImage"></span></button>\n            <input id="yf-fb-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n          </div>\n        </div>\n        <div id="yf-fb-contact-field" class="yf-fb-field">\n          <label for="yf-fb-contact" data-i18n="feedbackContactLabel"></label>\n          <input id="yf-fb-contact" type="text" maxlength="200" data-i18n-placeholder="feedbackContactPlaceholder">\n        </div>\n        <p id="yf-fb-contact-signed" class="yf-fb-note" hidden></p>\n        <p class="yf-fb-note" data-i18n="feedbackEnvNote"></p>\n        <p id="yf-fb-status" class="billing-message" role="status" hidden></p>\n        <button id="yf-fb-submit" type="submit" class="buy" data-i18n="feedbackSubmit"></button>\n      </form>\n      <div id="yf-fb-mine-pane" class="yf-fb-body" hidden>\n        <div id="yf-fb-mine-list" class="yf-fb-list"></div>\n        <div id="yf-fb-thread-view" class="yf-fb-thread-view" hidden>\n          <button id="yf-fb-back" type="button" class="link-btn yf-fb-back" data-i18n="feedbackBackToList"></button>\n          <div id="yf-fb-thread-msgs" class="yf-fb-msgs"></div>\n          <form id="yf-fb-reply-form" class="yf-fb-reply-form">\n            <textarea id="yf-fb-reply-text" rows="2" maxlength="4000" data-i18n-placeholder="feedbackReplyPlaceholder"></textarea>\n            <div class="yf-fb-media-bar">\n              <div id="yf-fb-reply-thumbs" class="yf-fb-thumbs"></div>\n              <button id="yf-fb-reply-add-img" type="button" class="yf-fb-add-img"><span data-i18n="feedbackAddImage"></span></button>\n              <input id="yf-fb-reply-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>\n              <button id="yf-fb-reply-submit" type="submit" class="buy yf-fb-reply-btn" data-i18n="feedbackReplySend"></button>\n            </div>\n            <p id="yf-fb-reply-status" class="billing-message" role="status" hidden></p>\n          </form>\n        </div>\n      </div>\n    </div>\n    <div id="yf-fb-zoom" class="yf-fb-zoom" hidden>\n      <img id="yf-fb-zoom-img" alt="">\n    </div>\n  </div>\n\n  <aside id="yunfan-review-banner" class="yf-review-banner" role="status" hidden>\n    <span class="yf-review-ask" data-i18n="reviewBannerAsk"></span>\n    <div class="yf-review-actions">\n      <button id="yf-rev-good" type="button" class="yf-rev-btn yf-rev-btn--good" data-i18n="reviewBannerGood"></button>\n      <button id="yf-rev-feedback" type="button" class="yf-rev-btn" data-i18n="reviewBannerFeedback"></button>\n      <button id="yf-rev-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <aside id="yunfan-aha-nudge" class="yf-review-banner yf-aha-nudge" role="status" hidden>\n    <span id="yf-aha-text" class="yf-review-ask"></span>\n    <div class="yf-review-actions">\n      <button id="yf-aha-buy" type="button" class="yf-rev-btn yf-rev-btn--good"></button>\n      <button id="yf-aha-close" type="button" class="yf-rev-close" data-i18n-title="close" aria-label="Close">\xD7</button>\n    </div>\n  </aside>\n\n  <template id="phone-sign-in-template">\n    <form class="phone-sign-in" aria-labelledby="phone-sign-in-title">\n      <div class="phone-sign-in-head">\n        <div class="phone-sign-in-brand">\n          <span class="phone-sign-in-badge" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="2"/><path d="m2.5 4.4 5.5 4 5.5-4"/></svg>\n          </span>\n          <div>\n            <h3 id="phone-sign-in-title" data-i18n="phoneSignIn"></h3>\n            <p class="phone-sign-in-sub" data-i18n="phoneSignInSub"></p>\n          </div>\n        </div>\n        <button id="cancel-phone-sign-in" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-phone" data-i18n="phoneNumber"></label>\n        <div class="phone-code-row phone-email-row">\n          <svg class="phone-input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.8"/><path d="m2.4 4.2 5.6 4.2 5.6-4.2"/></svg>\n          <input id="sign-in-phone" type="text" inputmode="email" autocomplete="email" maxlength="254" required data-i18n-placeholder="phonePlaceholder">\n          <button id="send-phone-code" type="button"></button>\n        </div>\n      </div>\n      <div class="phone-field">\n        <label for="sign-in-code" data-i18n="phoneCode"></label>\n        <input id="sign-in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required data-i18n-placeholder="phoneCodePlaceholder">\n      </div>\n      <div id="wechat-tx-field" class="phone-field" hidden>\n        <label for="sign-in-wechat-tx" data-i18n="wechatTxLabel"></label>\n        <input id="sign-in-wechat-tx" type="text" autocomplete="off" maxlength="64" data-i18n-placeholder="wechatTxPlaceholder">\n      </div>\n      <p id="phone-sign-in-status" class="billing-message" role="status" aria-live="polite" hidden></p>\n      <button class="buy" type="submit" data-i18n="phoneVerifySubmit"></button>\n      <button id="sign-in-web-payment" type="button" class="link-btn" data-i18n="webPaymentSync" hidden></button>\n      <button id="toggle-wechat-tx" type="button" class="link-btn phone-wechat-tx-toggle" data-i18n="wechatTxToggle" hidden></button>\n      <p class="phone-sign-in-hint" data-i18n="phoneSignInHint"></p>\n    </form>\n  </template>\n\n  <template id="wechat-pay-template">\n    <section class="wechat-pay" aria-labelledby="wechat-pay-title">\n      <div class="wechat-pay-head">\n        <div class="wechat-pay-brand">\n          <span class="wechat-pay-icon" aria-hidden="true">\n            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 1.8 3.2 4.6v4.9c0 4.4 2.9 7.8 6.8 8.7 3.9-.9 6.8-4.3 6.8-8.7V4.6L10 1.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.2 10.1 2 2 3.8-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>\n          </span>\n          <div>\n            <h3 id="wechat-pay-title" data-i18n="wechatPayTitle"></h3>\n            <p class="wechat-pay-sub" data-i18n="wechatPaySub"></p>\n          </div>\n        </div>\n        <button id="close-wechat-pay" type="button" class="phone-sign-in-close" data-i18n-title="close" aria-label="Close">\n          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>\n        </button>\n      </div>\n      <div class="wechat-pay-meta">\n        <div class="wechat-pay-meta-info">\n          <span class="wechat-pay-product"><span class="pro-mini-badge">PRO</span><span data-i18n="wechatPayProduct"></span></span>\n          <span id="wechat-pay-account" class="wechat-pay-account" hidden></span>\n        </div>\n        <strong id="wechat-pay-amount" class="wechat-pay-amount"></strong>\n      </div>\n      <div id="wechat-pay-stage" class="wechat-pay-stage">\n        <img id="wechat-pay-qr" width="168" height="168" alt="WeChat Pay QR code">\n        <div id="wechat-pay-expired" class="wechat-pay-expired" hidden>\n          <span data-i18n="wechatPayExpired"></span>\n          <button id="refresh-wechat-pay" type="button" class="wechat-refresh-btn" data-i18n="wechatPayRefresh"></button>\n        </div>\n      </div>\n      <div id="card-pay-stage" class="card-pay-stage" hidden>\n        <p id="card-pay-loading" class="card-pay-loading" role="status" hidden></p>\n        <div id="card-pay-form" class="card-pay-form"></div>\n        <button id="card-pay-btn" type="button" class="buy" data-i18n="cardPayBtn"></button>\n      </div>\n      <div class="wechat-pay-status">\n        <span class="wechat-pay-dot" aria-hidden="true"></span>\n        <span id="wechat-pay-expires"></span>\n      </div>\n      <p class="wechat-pay-note" data-i18n="wechatPayNote"></p>\n      <button id="wechat-pay-switch" type="button" class="link-btn wechat-pay-switch" hidden></button>\n      <button id="wechat-pay-sign-in" type="button" class="link-btn wechat-pay-sign-in" data-i18n="wechatPayExistingSignIn" hidden></button>\n    </section>\n  </template>';
 function nodesAfter(parent, before) {
@@ -3601,7 +3768,7 @@ function mountAccountMarkup(accountSlot, perkKeys) {
   };
 }
 
-// ../../packages/kit-web/dist/strings.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/strings.js
 var TEMPLATES = {
   "zh": {
     "accountConnected": "\u5DF2\u767B\u5F55",
@@ -4446,7 +4613,7 @@ function defaultProductUrl(source) {
   };
 }
 
-// ../../packages/kit-web/dist/account-host.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/account-host.js
 var PopupBlockedError = class extends Error {
   url;
   constructor(message, url) {
@@ -4681,6 +4848,9 @@ function createAccountHost(given) {
     async moreTools() {
       return (await request("promo-tools", {}).catch(() => void 0))?.tools;
     },
+    async promoPreference(value) {
+      return (await request("promo-preference", { value })).value;
+    },
     promoEvent(id, event, form) {
       void request("promo-event", { id, event, form }).catch(() => {
       });
@@ -4735,7 +4905,7 @@ function createAccountUi(options) {
   return ui;
 }
 
-// ../../packages/kit-web/dist/promo-welcome.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/promo-welcome.js
 var WELCOME_AFTER_MS = 2e3;
 var STEP_MS = 250;
 var EDGE = 10;
@@ -4841,7 +5011,7 @@ function createPromoWelcome(host, options) {
   };
 }
 
-// ../../packages/kit-web/dist/promo-moments.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/promo-moments.js
 var VIEW_TIMINGS = { viewedMs: 5e3, busyRetryMs: 1e3, busyGiveUpMs: 10 * 6e4 };
 function createViewWatch(options) {
   const timings = { ...VIEW_TIMINGS, ...options.timings };
@@ -4989,7 +5159,7 @@ function createPromoMoments(host, options) {
   };
 }
 
-// ../../packages/kit-web/dist/demo.js
+// ../../../../../../Users/lhy/Workspace/yunfan-reco-1230/packages/kit-web/dist/demo.js
 var TEXT = {
   zh: {
     purchase: { badge: "\u793A\u4F8B", hint: "\u8FD9\u662F\u5185\u7F6E\u793A\u4F8B\u7684\u7ED3\u679C\u3002\u5F00\u901A Pro \u540E\u53EF\u7528\u4E8E\u4F60\u81EA\u5DF1\u7684\u5185\u5BB9\u3002", action: "\u5F00\u901A Pro" },
