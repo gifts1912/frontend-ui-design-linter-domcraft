@@ -8734,11 +8734,12 @@ function assignExperiment(installId, experiment) {
 var PROMO_DONE_PLACEMENT = "task_done";
 var PROMO_VIEW_PLACEMENT = "view_opened";
 var PROMO_WELCOME_PLACEMENT = "first_open";
+var PROMO_PAYWALL_PLACEMENT = "paywall";
 var PROMO_TOOLS_PLACEMENT = "tools_menu";
 function promoPlacementNames(placement) {
   if (!placement)
     return [];
-  return placement === PROMO_VIEW_PLACEMENT || placement === PROMO_WELCOME_PLACEMENT || placement === PROMO_TOOLS_PLACEMENT || placement === PROMO_DONE_PLACEMENT ? [placement] : [placement, PROMO_DONE_PLACEMENT];
+  return placement === PROMO_VIEW_PLACEMENT || placement === PROMO_WELCOME_PLACEMENT || placement === PROMO_PAYWALL_PLACEMENT || placement === PROMO_TOOLS_PLACEMENT || placement === PROMO_DONE_PLACEMENT ? [placement] : [placement, PROMO_DONE_PLACEMENT];
 }
 function promoViewWaitMs(rules, seenMs) {
   const delayMs = Math.max(PROMO_FLOORS.viewDelaySeconds, rules?.viewDelaySeconds ?? 0) * 1e3;
@@ -8752,7 +8753,7 @@ function eligible(item, pick2) {
     return false;
   if (item.placements && !promoPlacementNames(pick2.placement).some((name) => item.placements.includes(name)))
     return false;
-  if (!item.placements && (pick2.explicitPlacement || pick2.placement === PROMO_VIEW_PLACEMENT || pick2.placement === PROMO_WELCOME_PLACEMENT))
+  if (!item.placements && (pick2.explicitPlacement || pick2.placement === PROMO_PAYWALL_PLACEMENT || pick2.placement === PROMO_VIEW_PLACEMENT || pick2.placement === PROMO_WELCOME_PLACEMENT))
     return false;
   if (item.forms && !item.forms.includes(pick2.form))
     return false;
@@ -10148,6 +10149,8 @@ function createPromoKit(config3) {
     const version2 = request.version ?? config3.version;
     if (version2)
       q3.set("v", version2);
+    if (request.placement === PROMO_PAYWALL_PLACEMENT)
+      q3.set("placement", request.placement);
     q3.set("caps", request.form === "inline" ? "inline,image" : "popup,image");
     return q3;
   }
@@ -10159,7 +10162,9 @@ function createPromoKit(config3) {
     const valid = cached2 && typeof cached2.at === "number" && cached2.manifest && parsePromoManifest({ ...cached2.manifest, schema: 2, campaigns: cached2.manifest.items, policy: cached2.manifest.rules });
     const now = Date.now();
     const age = valid ? now - Math.min(cached2.at, now) : Infinity;
-    if (valid && age < valid.ttlSeconds * 1e3)
+    const paywall = request.placement === PROMO_PAYWALL_PLACEMENT;
+    const revalidate = paywall || request.tier === "pro" && request.placement === PROMO_TOOLS_PLACEMENT;
+    if (!revalidate && valid && age < valid.ttlSeconds * 1e3)
       return valid;
     const offline = !origin_ || feedOff(request.host) || (failedUntil.get(key2) ?? 0) > now;
     if (!offline) {
@@ -10167,6 +10172,8 @@ function createPromoKit(config3) {
         const url2 = new URL("/billing/v1/promo/manifest", origin_);
         url2.search = params.toString();
         const headers = {};
+        if (revalidate)
+          headers["cache-control"] = "no-cache";
         if (valid && cached2.revision)
           headers["if-none-match"] = `"${cached2.revision}"`;
         const response = await fetch(url2, { redirect: "error", headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -10185,7 +10192,7 @@ function createPromoKit(config3) {
       }
       failedUntil.set(key2, now + RETRY_AFTER_FAILURE_MS);
     }
-    return valid && age < MAX_STALE_MS ? valid : void 0;
+    return !paywall && valid && age < MAX_STALE_MS ? valid : void 0;
   }
   function loadQueue() {
     if (!queue) {
@@ -10311,7 +10318,7 @@ function createPromoKit(config3) {
         const state = config3.standaloneMenu ? readPromoState(readJson2(stateFile())) : readState();
         if (state.disabled)
           return [];
-        const live = await current({ ...request, completed: 0 });
+        const live = await current({ ...request, completed: 0, placement: PROMO_TOOLS_PLACEMENT });
         if (config3.standaloneMenu) {
           const items2 = live?.items ?? offlineDirectory(request.locale);
           return pickPromoTools({ items: items2, state, self: config3.app, isInstalled, now: Date.now() }).map(withoutPicture);
@@ -10337,10 +10344,13 @@ function createPromoKit(config3) {
           return void 0;
         const debug = env2("PROMO_DEBUG") === "1";
         const live = await current(request);
+        const paywall = request.placement === PROMO_PAYWALL_PLACEMENT;
+        if (paywall && !live?.enabled)
+          return void 0;
         const fallback = typeof config3.fallback === "function" ? config3.fallback(request.locale) : config3.fallback ?? [];
         const items = live ? live.items : sanitizePromoItems(fallback);
         const rules = live?.rules ?? PROMO_RULES;
-        const preview = previewItem(items);
+        const preview = paywall ? void 0 : previewItem(items);
         if (preview) {
           const item2 = await inlineImage(iconOnly({ ...preview, placement: request.placement }));
           picked.set(item2.id, { item: item2, form: request.form });
@@ -12192,11 +12202,14 @@ async function answerPromoAsk(context, ask) {
     if (ask.tools === true)
       return { item: null, tools: await kit.tools({ form: "inline", tier, locale, host, origin }) };
     const placement = typeof ask.placement === "string" ? ask.placement : context.placements[0];
-    if (placement === void 0 || placement !== PROMO_WELCOME_PLACEMENT && !context.placements.includes(placement))
+    const paywall = placement === PROMO_PAYWALL_PLACEMENT;
+    if (paywall && tier !== "trial")
+      return { item: null };
+    if (placement === void 0 || !paywall && placement !== PROMO_WELCOME_PLACEMENT && !context.placements.includes(placement))
       return { item: null };
     if (context.welcome && !await context.welcome(placement))
       return { item: null };
-    const form = context.form ?? promoFormOf(ask.form);
+    const form = paywall ? "inline" : context.form ?? promoFormOf(ask.form);
     if (placement === PROMO_VIEW_PLACEMENT && typeof ask.seenMs === "number" && Number.isFinite(ask.seenMs)) {
       const retryInMs = promoViewWaitMs(await kit.rules?.({ form, tier, locale, host, origin }), ask.seenMs);
       if (retryInMs > 0)
@@ -12539,6 +12552,8 @@ data: ${JSON.stringify(shown)}
         if (!binding.service || promo.enabled && !await promo.enabled(binding, request, tools ? void 0 : text2(body.placement) || void 0))
           return tools ? { tools: [] } : { item: null };
         const state = await present(await binding.service.state(), binding, request);
+        if (!tools && body.placement === "paywall" && (binding.account !== "purchase" || state.pro))
+          return { item: null };
         const reply = await answerPromoAsk({
           kit: promo.kit,
           placements: promo.placements,
@@ -12755,7 +12770,7 @@ var import_node_path18 = require("node:path");
 // package.json
 var package_default = {
   name: "domcraft",
-  version: "0.3.18",
+  version: "0.3.19",
   private: true,
   type: "module",
   description: "AI slop UI linter & WCAG contrast: audit HTML, JSX, Vue and CSS with 72 local rules (purple gradients, neon glow, off-grid spacing), get contrast fixes, locate elements to file:line, apply 10 design system presets. No LLM calls.",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.19 (2026-12-30)
+
+- Show the product catalog once in the paid account panel. Keep the product website available before purchase and refresh the offer when the purchase dialog opens.
+
 ## 0.3.18 (2026-12-29)
 
 - Report unclosed Vue style blocks with file and line information and avoid creating unsafe edits.

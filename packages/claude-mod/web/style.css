@@ -1024,6 +1024,12 @@ body:has(#yunfan-aha-nudge:not([hidden])) { padding-bottom: 116px; }
 .new-version-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px;
   background: transparent; color: var(--ui-muted); font-size: 17px; line-height: 1; cursor: pointer; }
 
+.upgrade-card:has(.phone-sign-in, .wechat-pay) :is(.upgrade-promo, #upgrade-product-page), .upgrade-promo[hidden], #upgrade-product-page[hidden] { display: none; }
+.upgrade-promo .yf-promo { padding: 10px; margin-top: 10px; }
+.upgrade-promo .yf-promo-text { -webkit-line-clamp: 2; }
+.upgrade-promo .yf-promo-cta { display: block; margin-top: 4px; color: var(--ui-primary); font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#account-panel .account-catalog + p { margin-top: 8px; }
+
 /* A cross-promotion recommendation (src/promo.ts), the same look as `.bundle-card` in account.css: icon, title and a line
    under it, clicked as a whole. In the corner of the card are the tag that says it is a promotion, the menu and ×.
    Colours come from the page's own (`--ui-*`), or from --yf-promo-* variables where a plugin sets them. */
